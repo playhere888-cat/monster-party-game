@@ -1,0 +1,20 @@
+{
+  "background_color": "#d8f1ff",
+  "description": "3–10 人派對小遊戲：大公杯丟金幣、海底撲克、怪獸轉盤、怪獸賽跑、數字炸彈，一支手機輪流玩。",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any maskable",
+      "sizes": "any",
+      "src": "icon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "lang": "zh-Hant",
+  "name": "怪獸派對遊戲",
+  "orientation": "portrait",
+  "scope": "./",
+  "short_name": "怪獸派對",
+  "start_url": "./",
+  "theme_color": "#ff6b6b"
+}

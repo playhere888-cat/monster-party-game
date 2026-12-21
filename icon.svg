@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#d8f1ff"/>
+  <circle cx="40" cy="60" r="110" fill="#f6d67c"/>
+  <circle cx="480" cy="130" r="105" fill="#f7b8c4"/>
+  <circle cx="30" cy="480" r="95" fill="#8fd8c7"/>
+  <circle cx="475" cy="490" r="100" fill="#8ec9ee"/>
+  <polygon points="118,92 196,168 128,196" fill="#17324f"/>
+  <polygon points="394,92 316,168 384,196" fill="#17324f"/>
+  <circle cx="256" cy="282" r="168" fill="#ff8fab" stroke="#17324f" stroke-width="10"/>
+  <ellipse cx="256" cy="368" rx="82" ry="62" fill="#ffd3dd"/>
+  <circle cx="188" cy="262" r="42" fill="#ffffff" stroke="#17324f" stroke-width="8"/>
+  <circle cx="324" cy="262" r="42" fill="#ffffff" stroke="#17324f" stroke-width="8"/>
+  <circle cx="196" cy="270" r="19" fill="#17324f"/>
+  <circle cx="316" cy="270" r="19" fill="#17324f"/>
+  <circle cx="150" cy="330" r="20" fill="#ff7096" opacity="0.65"/>
+  <circle cx="362" cy="330" r="20" fill="#ff7096" opacity="0.65"/>
+  <path d="M176 336 Q256 392 336 336 Q256 366 176 336 Z" fill="#17324f"/>
+  <polygon points="214,344 232,344 223,372" fill="#ffffff"/>
+  <polygon points="282,344 300,344 291,372" fill="#ffffff"/>
+</svg>
