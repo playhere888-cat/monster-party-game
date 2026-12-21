@@ -396,6 +396,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--purple);outline
   display:grid;place-items:center;color:var(--muted);font-weight:900;font-size:15px;
   text-align:center;padding:8px;background:var(--card2);line-height:1.5;
 }
+@keyframes seaFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.sea-pile.tappable{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sea-pile.tappable .sea-slot{animation:seaFloat 1.6s ease-in-out infinite}
+.sea-pile.tappable .pcard{border-color:#7c5cff;box-shadow:0 0 0 3px #b9a5ff,0 6px 0 var(--shadow)}
+.sea-pile.tappable:active .sea-slot{animation:none;transform:scale(.96)}
+.sea-pile.dim{opacity:.45;filter:grayscale(.6)}
+.tap-hint{font-weight:900;font-size:15.5px;color:var(--muted);text-align:center}
 .sea-point{
   font-weight:900;font-size:14.5px;background:var(--chip-bg);border:2px solid var(--line);
   border-radius:999px;padding:2px 12px;text-align:center;
@@ -1728,14 +1735,12 @@ $("stage").innerHTML=
 +'<div class="sum-pill dim" id="sumPill"></div>'
 +'<div class="settle-box info" id="settleBox" aria-live="polite"></div>'
 +'<div id="jokerPanel" style="width:100%;max-width:520px"></div>'
-+'<div class="flip-btns">'
-+'<button type="button" class="btn purple" id="flipLeft">⬅ 放左邊翻牌</button>'
-+'<button type="button" class="btn purple" id="flipRight">放右邊翻牌 ➡</button>'
-+'</div>'
++'<div class="tap-hint" id="tapHint">👆 點左邊或右邊的海底牌，翻牌放那邊</div>'
 +'<div class="force-hint" id="forceHint" hidden></div>'
 +'<div id="pokerResult" style="width:100%"></div>';
-$("flipLeft").addEventListener("click",function(){flipSea("left");});
-$("flipRight").addEventListener("click",function(){flipSea("right");});
+["left","right"].forEach(function(side){
+$("seaPile-"+side).addEventListener("click",function(){flipSea(side);});
+});
 /* 開局公牌：鬼牌由第一位玩家選 A–K；否則直接結算，中獎跳爆炸 */
 var G=S.G;
 if(openLeft.joker||openRight.joker){
@@ -1755,7 +1760,7 @@ settleSea(0,"right",false,true);
 renderPoker();
 }
 function seaPileHTML(side,label){
-return '<div class="sea-pile"><div class="sea-label">'+label
+return '<div class="sea-pile" id="seaPile-'+side+'" role="button" aria-label="點這邊翻牌"><div class="sea-label">'+label
 +' <span class="pile-n" id="pileN-'+side+'"></span></div>'
 +'<div id="seaSlot-'+side+'"></div>'
 +'<div class="sea-point" id="seaPoint-'+side+'"></div></div>';
@@ -1834,10 +1839,15 @@ b.addEventListener("click",function(){chooseJoker(b.dataset.jokerRank);});
 }else{
 $("jokerPanel").innerHTML="";
 }
-/* 翻牌按鈕與強制蓋牌提示 */
-var lock=G.finished||!!G.pendingJoker;
-$("flipLeft").disabled=lock||G.forceSide==="right";
-$("flipRight").disabled=lock||G.forceSide==="left";
+/* 點海底牌翻牌：可點邊浮動亮框；鬼牌強制邊只亮該邊，另一邊變暗 */
+var lock=G.finished||!!G.pendingJoker||!G.deck.length;
+["left","right"].forEach(function(side){
+var can=!lock&&(!G.forceSide||G.forceSide===side);
+var pile=$("seaPile-"+side);
+pile.classList.toggle("tappable",can);
+pile.classList.toggle("dim",!lock&&!!G.forceSide&&G.forceSide!==side);
+});
+$("tapHint").hidden=lock;
 var hint=$("forceHint");
 if(G.forceSide&&!G.finished&&!G.pendingJoker){
 hint.hidden=false;
@@ -2355,7 +2365,7 @@ var D=[
 ["換 ","Next: "],[" 按住蓄力！"," hold to charge!"],["滿出來了！","Overflow!"],
 ["鬼牌","Joker"],["左海底","Left seabed"],["右海底","Right seabed"],["選 A–K！","pick A–K!"],["當 "," as "],[" 點）"," pts)"],[" 點"," pts"],["點"," pts"],
 ["開局公牌翻好了。","Community cards are out."],["大家固定手牌","Fixed hand cards"],["點、A＝1 點；同牌標記是鐵支候選，同點不同牌面只雙倍）"," pts, A=1; same-rank marks can make four-of-a-kind; same points, different rank = double only)"],
-["牌堆剩","Deck: "],["張"," cards"],["放左邊翻牌","Flip to the left"],["放右邊翻牌 ➡","Flip to the right ➡"],
+["牌堆剩","Deck: "],["張"," cards"],["👆 點左邊或右邊的海底牌，翻牌放那邊","👆 Tap the left or right seabed card to flip onto that side"],["點這邊翻牌","Tap this side to flip"],
 ["開局公牌：左海底 ","Community: left "],["、右海底 ",", right "],["兩張都是鬼牌，請 ","Both jokers — "],["。翻到鬼牌，請 ",". Joker flipped — "],["選 A–K","pick A–K"],
 ["先左後右，選完一起結算）","left first, then right; settle together)"],["下一張必須蓋掉鬼牌。","Next card must cover the joker."],
 ["本局結束","Round over"],["54 張翻完了","All 54 cards flipped"],["看本場累計","See session totals"],["翻到鬼牌・選 A–K","Joker — pick A–K"],["必須蓋","must cover "],
