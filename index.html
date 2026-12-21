@@ -2272,5 +2272,193 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
   });
 }
 </script>
+<style>
+.lang-row{display:flex;justify-content:flex-end;margin:10px 2px 0}
+.lang-switch{display:inline-flex;background:var(--card);border:2px solid var(--line);border-radius:999px;padding:3px;gap:3px;box-shadow:0 3px 0 var(--shadow)}
+.lang-switch button{border:0;background:transparent;color:var(--ink);font:inherit;font-weight:900;font-size:14px;padding:6px 14px;border-radius:999px;cursor:pointer;min-height:36px}
+.lang-switch button.on{background:var(--coral);color:#fff}
+html[lang="en"] .btn,html[lang="en"] button{white-space:normal;overflow-wrap:break-word}
+html[lang="en"] h1{font-size:clamp(28px,8vw,40px)}
+html[lang="en"] .warn-main{flex-wrap:wrap;text-align:center}
+html[lang="en"] .game-card,html[lang="en"] .card{overflow-wrap:break-word}
+</style>
+<script>
+/* ===== 中文 / English 語言切換 ===== */
+(function(){
+var KEY="monster-party-lang";
+var lang="zh";try{lang=localStorage.getItem(KEY)||"zh";}catch(e){}
+if(lang!=="en")lang="zh";
+var D=[
+["理性飲酒 感性品酒","Drink smart, sip happy"],["不要拼酒 量力而為","No chugging — know your limit"],
+["怪獸派對遊戲","Monster Party Game"],["怪獸","Monster "],["派對","Party "],["遊戲","Game"],
+["3–10 人・5 種小遊戲・一支手機輪流玩，輸的人喝！","3–10 players · 5 mini games · one phone, take turns — loser drinks!"],
+["音效開關","Sound on/off"],["先選一種來玩","Pick a game first"],["選好遊戲，再設定人數與名字，然後開局。","Pick a game, set players and names, then start."],
+["加入主畫面，當 App 玩","Add to Home Screen, play like an app"],["把怪獸派對放到手機主畫面，下次點圖示直接開局，不用再找連結。","Put Monster Party on your home screen and tap the icon to play — no link hunting."],
+["加入主畫面","Add to Home Screen"],["重選遊戲","Change game"],["設定人數與玩家","Players & names"],
+["講好幾個人、叫什麼名字，輸了才知道找誰喝。","Set how many players and their names, so losers can't hide."],
+["幾個人玩？","How many players?"],["（3–10 人）","(3–10 players)"],["減少人數","Fewer players"],["增加人數","More players"],["快速選人數","Quick player count"],[" 人"," players"],["人"," players"],
+["玩家名字","Player names"],["（點名字可以直接改）","(tap a name to edit)"],["快速用「玩家1–10」","⚡ Use Player 1–10"],["清空名字","Clear names"],["隨機座位","Shuffle seats"],
+["輸的人喝多少？","How much does the loser drink?"],["（所有遊戲自動套用）","(applies to every game)"],["減少喝的量","Less"],["增加喝的量","More"],["喝的單位","Drink unit"],["自訂單位，例如 shot","Custom unit, e.g. shot"],["自訂單位","Custom unit"],
+["開始玩 ▶","Start ▶"],["開始玩：","Start: "],["已選：","Selected: "],
+["目前設定：輸的人喝 ","Loser drinks "],["，雙倍懲罰就是 ","; double penalty is "],["。想改單位也可以自己打，例如「半杯」「小杯」。",". Type your own unit too, like “half cup”."],
+["已快速填好玩家1–","Filled in Player 1–"],["名字清空了，留空會自動用「玩家N」","Names cleared — blanks become “Player N”"],["座位打亂了，順序重新排 🔀","Seats shuffled 🔀"],
+["換遊戲","Change game"],["換一種遊戲","Pick another game"],["本場累計","Session total"],["（換遊戲不會歸零）","(keeps counting across games)"],["重開本局","Restart round"],["累計歸零","Reset totals"],["改人數／名字","Players / names"],
+["未滿十八歲禁止飲酒","No drinking under 18"],["酒後不開車，安全有保障","Never drink and drive"],
+["飲酒過量有害健康・孕婦飲酒可能導致胎兒出生缺陷・請適量飲酒，量力而為","Excessive drinking harms your health · Drinking during pregnancy may harm the baby · Drink responsibly"],
+["不喝酒的人用茶、果汁或氣泡水代替，派對一樣熱鬧。","Tea, juice or sparkling water works just as well for non-drinkers."],
+["怪獸派對遊戲・怪獸團長與 AI 協同製作","Monster Party Game · Made by the Monster Captain with AI"],
+["原創內容著作財產權屬怪獸派對遊戲所有，未經授權不得複製、改作或商用。","© Original content belongs to Monster Party Game. No copying, adapting or commercial use without permission."],
+["先講好，再開喝！","Agree first, then drink!"],["未滿 18 歲禁止飲酒","Under 18? No alcohol"],["酒後不開車，找代駕或搭車回家","Never drink and drive — get a ride home"],
+["適量飲酒，量力而為，別硬撐","Drink in moderation — know your limit"],["孕婦及未成年請勿飲酒","No alcohol if pregnant or underage"],
+["我已滿 18 歲，開始派對 🎉","I'm 18+, start the party 🎉"],["我用果汁／茶飲玩 🧃","I'll play with juice / tea 🧃"],
+["派對開始！先選一種遊戲來玩 🎉","Party time! Pick a game 🎉"],["好選擇！輸的人喝果汁／茶，一樣熱鬧 🧃","Good call! Loser drinks juice/tea 🧃"],
+["怪獸派對圖示","Monster Party icon"],["把怪獸派對放上主畫面 📱","Put Monster Party on your home screen 📱"],
+["加入後就像 App 一樣，點圖示直接開局，派對時不用再翻連結找遊戲。","It works like an app — tap the icon and play, no link hunting at the party."],
+["下次再說，先玩遊戲","Later — let's play"],["立即加入主畫面","Add to Home Screen now"],["知道了，開始玩 🎉","Got it, let's play 🎉"],["一鍵加入","One-tap add"],
+["已經用 App 模式開啟囉 🎉","Already in app mode 🎉"],["已加入主畫面！下次點怪獸圖示直接開局 🎉","Added! Tap the monster icon next time 🎉"],
+["加入中…完成後在主畫面找怪獸圖示 🎉","Adding… find the monster icon on your home screen 🎉"],["沒關係，想加入時點首頁「加入主畫面」就好","No problem — tap “Add to Home Screen” on the home page anytime"],
+["點下面「立即加入主畫面」","Tap “Add to Home Screen now” below"],["跳出安裝確認時，點「安裝／加入」","When prompted, tap Install / Add"],["回到主畫面，點怪獸圖示就能玩 🎉","Back on your home screen, tap the monster icon 🎉"],
+["點 Safari 下方的分享按鈕 ⬆️","Tap Safari's Share button ⬆️"],["如果是在 LINE／IG 裡開的，先選「用 Safari 開啟」再回來這一步。","Opened inside LINE/IG? Choose “Open in Safari” first, then come back."],
+["往下滑，選「加入主畫面」","Scroll down and choose “Add to Home Screen”"],["點右上角「新增」，完成 🎉","Tap “Add” at the top right 🎉"],
+["點瀏覽器右上角的「⋮」選單","Tap the ⋮ menu at the top right"],["如果是在 LINE／IG 裡開的，先選「用瀏覽器開啟」再回來這一步。","Opened inside LINE/IG? Choose “Open in browser” first, then come back."],
+["選「安裝應用程式」或「加入主畫面」","Choose “Install app” or “Add to Home Screen”"],["點「安裝／加入」，完成 🎉","Tap Install / Add 🎉"],
+["點瀏覽器網址列右邊的安裝圖示","Tap the install icon in the address bar"],["找不到的話，點右上角「⋮」選單，找「安裝怪獸派對遊戲」。","Can't find it? Open the ⋮ menu and look for “Install Monster Party Game”."],
+["點「安裝」，之後從桌面或程式集開啟 🎉","Tap Install, then open it from your desktop 🎉"],
+["大公杯丟金幣","Giant Mug Coin Toss"],["半滿開始，按住蓄力丟金幣；丟最少與滿出來的人都喝。","Starts half full. Hold to charge, release to toss coins — fewest tossed and whoever overflows both drink."],
+["半滿開始・最少與爆杯都喝","Half full · fewest & overflow drink"],
+["海底撲克","Seabed Poker"],["固定手牌，選邊翻海底牌，相加個位數中誰誰喝；對子雙倍、鐵支 5 倍，54 張翻完結束。","Fixed hand cards. Pick a side, flip seabed cards — if the units digit hits your hand, you drink. Pairs double, four-of-a-kind 5×. 54 cards."],
+["選邊翻牌・鐵支 5 倍","Pick a side · 5× four-of-a-kind"],
+["怪獸幸運轉盤","Monster Lucky Wheel"],["轉盤轉到誰，誰就喝。","Whoever the wheel lands on, drinks."],["全員盯著看・最熱鬧","Everyone watches · loudest game"],
+["怪獸賽跑","Monster Race"],["全員賽跑，最後一名喝，冠軍再指定一位喝。","Everyone races — last place drinks, and the champion picks one more."],
+["全員盯著看・衝刺逆轉","Everyone watches · photo finishes"],
+["數字炸彈・終極密碼","Number Bomb"],["輪流猜 1–100，猜中炸彈的人喝雙倍。","Take turns guessing 1–100. Hit the bomb, drink double."],["越猜越緊張・心跳加速","Tenser every guess"],
+["輪到","Turn: "],["規則：","Rules: "],["重新開局！","New round!"],["累計已歸零，重新開始算","Totals reset"],
+["有人喝了，點一下移除","Someone drinks — tap to dismiss"],["點一下移除","Tap to dismiss"],["鐵支","Four of a kind"],["連環爆","Combo blast"],["雙倍","Double"],["三倍","Triple"],
+["一般啤酒杯","Beer mug"],["杯裡","In the mug"],["蓄力條：按住下面按鈕開始蓄力","Charge bar: hold the button below"],
+["杯子半滿開始（","The mug starts half full ("],[" 枚），還能裝 "," coins), room for "],[" 枚。丟最少的人和滿出來的人都要喝！換 "," more. Fewest tossed and whoever overflows both drink! "],["先丟。","tosses first."],
+["按住蓄力，放開丟幣","Hold to charge, release to toss"],["短按只丟 1 枚可能變丟最少要喝；按越久丟越多（上限 10 枚，還可能濺起 0–2 枚）","A tap tosses just 1 coin — risky if you're lowest. Hold longer for more (max 10, plus 0–2 splash)."],
+[" 枚"," coins"],["枚"," coins"],["滿出來了！超出 ","Overflow! Over by "],["剛好裝滿，下一枚就爆！","Exactly full — next coin bursts it!"],
+["還能裝 ","Room for "],["超危險！","Super risky!"],["濺起 +","Splash +"],["丟最少喝！","Fewest — drink!"],["目前最少","Currently fewest"],["滿出來喝！","Overflow — drink!"],
+["蓄力 ","Charging "],[" 秒・放開丟 ","s · release to toss "],["蓄滿了！）","fully charged!)"],["放開丟 ","Release to toss "],
+["按越久丟越多，還可能濺起多掉 0–2 枚","Hold longer, toss more — splash may add 0–2"],["蓄力取消了，","Charge cancelled, "],[" 再按一次。"," try again."],
+["金幣掉進杯裡……","Coins dropping in…"],["丟了 ","Tossed "],["，還濺起多掉 ",", splash added "],["這一丟共","This toss: "],["含濺起 +","incl. splash +"],
+["＋💦濺起 "," +💦splash "],["剛好裝滿沒溢出！下一位 ","Exactly full, no overflow! Next, "],["丟任何一枚都會爆杯，超危險！","any coin bursts the mug — super risky!"],
+["只剩 ","Only "],[" 枚空間，"," coins of room, "],["小心，短按也可能濺起爆杯！","careful — even a tap may splash over!"],
+["。丟最少的是 ",". Fewest tossed: "],["（"," ("],["），一起喝！",") — drink together!"],
+["丟最少又讓杯子滿出來，喝雙倍 ","Fewest AND overflow — drink double "],["丟最少喝 ","Fewest drinks "],["；💦 ","; 💦 "],[" 滿出來"," overflowed"],["再","also "],["共雙倍）","double total)"],
+["丟最少 ","Fewest: "],[" 枚（"," coins ("],["）；這一杯半滿開始，裝到 ","); mug started half full, filled to "],[" 枚，超出 "," coins, over by "],["枚。乾杯！適量就好。"," coins. Cheers — take it easy."],
+["再來一杯","One more mug"],["換一杯半滿的新杯子，容量重新隨機 40–56 枚","Fresh half-full mug, new random capacity 40–56 coins"],
+["換 ","Next: "],[" 按住蓄力！"," hold to charge!"],["滿出來了！","Overflow!"],
+["鬼牌","Joker"],["左海底","Left seabed"],["右海底","Right seabed"],["選 A–K！","pick A–K!"],["當 "," as "],[" 點）"," pts)"],[" 點"," pts"],["點"," pts"],
+["開局公牌翻好了。","Community cards are out."],["大家固定手牌","Fixed hand cards"],["點、A＝1 點；同點標記是鐵支候選）"," pts, A=1; matching points can make four-of-a-kind)"],
+["牌堆剩","Deck: "],["張"," cards"],["放左邊翻牌","Flip to the left"],["放右邊翻牌 ➡","Flip to the right ➡"],
+["開局公牌：左海底 ","Community: left "],["、右海底 ",", right "],["兩張都是鬼牌，請 ","Both jokers — "],["。翻到鬼牌，請 ",". Joker flipped — "],["選 A–K","pick A–K"],
+["先左後右，選完一起結算）","left first, then right; settle together)"],["下一張必須蓋掉鬼牌。","Next card must cover the joker."],
+["本局結束","Round over"],["54 張翻完了","All 54 cards flipped"],["看本場累計","See session totals"],["翻到鬼牌・選 A–K","Joker — pick A–K"],["必須蓋","must cover "],
+["牌堆剩 ","Deck: "],[" 張"," cards"],["同點×","match ×"],["整副翻完了","Deck finished"],["已翻 ","Flipped "],[" 張（含 2 張鬼牌）"," cards (incl. 2 jokers)"],
+["堆疊 ","stack "],[" 張）"," cards)"],["還沒翻","Not flipped yet"],["等第一張","waiting"],["鬼牌・等選 A–K","Joker — pick A–K"],["鬼牌＝","Joker = "],["點數 ","Points: "],
+["鬼牌等選 A–K，選好才結算","Joker waiting for A–K pick"],["左 ","Left "],[" ＋ 右 "," + Right "],["，個位數 ",", units digit "],["對應手牌 10 點）","matches a 10-point hand)"],
+["海底還沒滿兩張，不結算","Seabed not full yet — no settle"],["鬼牌當 ","Joker as "],["鬼牌要當哪一張？","What should the joker be?"],
+["都能選（A＝1 點、J/Q/K＝10 點），馬上跟另一邊相加結算；下一張翻牌必須蓋掉這張鬼牌（","Any card works (A=1, J/Q/K=10). It settles with the other side now; the next flip must cover this joker ("],
+["鬼牌在","Joker is on the "],["，這一張必須蓋",", this card must cover it"],["另一邊不能選！","Other side is locked!"],["，這一張必須蓋那邊！",", you must cover that side!"],
+["翻到鬼牌，放在","Joker flipped on the "],["都能選（A＝1 點、J/Q/K＝10 點），下一張必須蓋掉它。","Any card works (A=1, J/Q/K=10); next flip must cover it."],
+["的","'s "],["鬼牌選了 ","Joker set to "],["還有一張鬼牌在","One more joker on the "],["請再選 A–K，選完一起結算。","Pick A–K again, then settle together."],
+["開局公牌鬼牌，","Community joker: "],[" 的鬼牌選了 ","'s joker set to "],["翻到 ","Flipped "],[" 放"," to the "],
+["下一張必須蓋掉鬼牌（","Next flip must cover the joker ("],["海底還沒滿兩張，先不結算。","Seabed not full — no settle yet."],
+["沒有人手牌是 ","Nobody holds "],["點，安全過關！"," pts — safe!"],["手牌 ","hand "],["喝 ","drinks "],["倍）","×)"],
+["鐵支！5 倍！","Four of a kind! 5×!"],["三倍！","Triple!"],["雙倍！","Double!"],["有人喝了！","Someone drinks!"],["張翻完了，本局結束！"," cards flipped — round over!"],
+["本場累計：","Session total: "],["。適量就好，喝口水休息一下。",". Take it easy — have some water."],["重新抽手牌，再來一局","New hands, play again"],
+["玩家轉盤","Player wheel"],["按下按鈕，轉盤轉到誰，誰就喝！","Hit the button — whoever it lands on drinks!"],["轉起來！","Spin!"],
+["全員一起看","Everyone watch"],["誰會被轉到？","Who will it land on?"],[" 人參戰"," players in"],["轉盤轉起來了……誰會中獎？😱","Wheel is spinning… who gets picked? 😱"],
+["轉動中……","Spinning…"],["第 ","Spin "],[" 轉中獎"," winner"],["指針停在 ","Pointer stopped on "],["！","!"],
+["轉盤選中你了，乾杯！不服氣就再轉一次。","The wheel chose you — cheers! Spin again if you dare."],["再轉一次","Spin again"],
+["小怪獸就定位！最後一名喝，冠軍還能指定一位喝。","Monsters ready! Last place drinks; champion picks one more."],["開始賽跑","Start race"],
+["全員賽跑","Everyone races"],["誰跑最後誰喝","Last place drinks"],[" 隻參賽"," racers"],["預備……","Ready…"],
+["衝啊！幫你支持的怪獸加油！","Go! Cheer for your monster!"],["加油打氣（隨機加速一隻）","Cheer (random boost)"],
+["第1名","1st"],["第2名","2nd"],["第3名","3rd"],["衝線奪冠！其他怪獸繼續跑，誰最後誰喝！","wins! Others keep running — last place drinks!"],
+["目前領先！","in the lead!"],["加油聲讓 ","Cheering boosted "],["加速衝刺！","!"],["最後一名","Last place"],
+["比賽結束！前三名：","Race over! Top 3: "],["最後一名，喝 ","Last place drinks "],["前三名：","Top 3: "],["。冠軍還可以指定一位喝。",". Champion may pick one more to drink."],
+["等冠軍指定……","Waiting for champion's pick…"],["冠軍 ","Champion "],["指定一位喝 ","picks someone to drink "],["放過大家，不指定","Spare everyone"],
+["指定 ","Picked "],["乾杯！適量就好，不服氣再跑一場。","Cheers — take it easy, or race again."],["冠軍放過大家！","Champion spares everyone!"],["這一場只有最後一名喝。","Only last place drinks this time."],["再跑一場","Race again"],
+["選擇要猜的數字","Pick your guess"],["輸入要猜的數字","Enter your guess"],["猜！","Guess!"],["範圍 ","Range "],
+["猜！炸彈藏在 ","guess! The bomb hides between "],[" 到 "," and "],[" 之間。","."],["要猜 ","Guess between "],[" 之間的數字喔！","!"],
+[" 💥 中了！"," 💥 hit!"],["猜中炸彈！","hit the bomb!"],["轟！炸彈就是 ","Boom! The bomb was "],["猜中炸彈，喝雙倍 ","hit the bomb — drink double "],
+["共猜了 ","Guesses: "],[" 次。乾杯，下一顆炸彈重新藏！",". Cheers — hiding a new bomb!"],["再藏一顆","Hide another"],
+["太小了，往上猜 ↑","Too low, go higher ↑"],["太大了，往下猜 ↓","Too high, go lower ↓"],[" 猜 "," guessed "],["，範圍剩 ",", range left "],
+["口","sip"],["杯","cup"],["罐","can"],["玩家","Player "],["喝","drink"],["！","!"],["。",". "],["，",", "]
+];
+D.sort(function(a,b){return b[0].length-a[0].length;});
+function tr(t){
+  if(lang!=="en"||!t||!/[\u4e00-\u9fff]/.test(t))return t;
+  var out=t.replace(/第\s*(\d+)\s*位玩家名字/g,"Player $1 name");
+  for(var i=0;i<D.length;i++){if(out.indexOf(D[i][0])>=0)out=out.split(D[i][0]).join(D[i][1]);}
+  out=out.replace(/第\s*(\d+)\s*位玩家名字/g,"Player $1 name").replace(/第\s*(\d+)\s*位/g,"Player $1");
+  out=out.replace(/(\d)(sip|cup|can)\b/g,"$1 $2").replace(/\)drinks/g,") drinks").replace(/pts\)/g,"pts)");
+  return out;
+}
+var orig=new WeakMap(),applied=new WeakMap(),busy=false;
+function doText(n){
+  var cur=n.nodeValue;
+  if(applied.get(n)!==undefined&&cur!==applied.get(n)){orig.set(n,cur);}
+  if(orig.get(n)===undefined)orig.set(n,cur);
+  var want=lang==="en"?tr(orig.get(n)):orig.get(n);
+  if(cur!==want)n.nodeValue=want;
+  applied.set(n,want);
+}
+var ATTRS=["aria-label","placeholder","title","alt"];
+function doEl(el){
+  if(el.id==="langSwitch")return;
+  ATTRS.forEach(function(a){
+    if(!el.hasAttribute||!el.hasAttribute(a))return;
+    var k="attr:"+a,cur=el.getAttribute(a);
+    var rec=orig.get(el)||{};var app=applied.get(el)||{};
+    if(app[k]!==undefined&&cur!==app[k])rec[k]=cur;
+    if(rec[k]===undefined)rec[k]=cur;
+    var want=lang==="en"?tr(rec[k]):rec[k];
+    if(cur!==want)el.setAttribute(a,want);
+    rec[k]=rec[k];app[k]=want;orig.set(el,rec);applied.set(el,app);
+  });
+  if(el.tagName==="INPUT"&&/^玩家\d+$/.test(el.value||"")&&lang==="en"){el.value=el.value.replace("玩家","Player ");}
+  if(el.tagName==="INPUT"&&/^Player \d+$/.test(el.value||"")&&lang==="zh"){el.value=el.value.replace("Player ","玩家");}
+}
+function walk(root){
+  if(!root)return;
+  if(root.nodeType===3){doText(root);return;}
+  if(root.nodeType!==1)return;
+  if(root.tagName==="SCRIPT"||root.tagName==="STYLE")return;
+  doEl(root);
+  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);
+  var n;while(n=w.nextNode()){if(n.nodeType===3)doText(n);else if(n.tagName!=="SCRIPT"&&n.tagName!=="STYLE")doEl(n);}
+}
+function apply(){
+  busy=true;
+  document.documentElement.lang=lang==="en"?"en":"zh-Hant";
+  document.title=lang==="en"?"Monster Party Game":"怪獸派對遊戲";
+  walk(document.body);
+  var bs=document.querySelectorAll("#langSwitch button");
+  bs.forEach(function(b){b.classList.toggle("on",b.dataset.lang===lang);});
+  busy=false;
+}
+var row=document.createElement("div");row.className="lang-row";
+row.innerHTML='<div class="lang-switch" id="langSwitch" role="group" aria-label="Language / 語言"><button type="button" data-lang="zh">中文</button><button type="button" data-lang="en">English</button></div>';
+var hero=document.querySelector(".hero");
+if(hero&&hero.parentNode)hero.parentNode.insertBefore(row,hero);
+row.addEventListener("click",function(e){
+  var b=e.target.closest("button[data-lang]");if(!b)return;
+  lang=b.dataset.lang;try{localStorage.setItem(KEY,lang);}catch(err){}
+  apply();
+});
+new MutationObserver(function(muts){
+  if(busy)return;busy=true;
+  muts.forEach(function(m){
+    if(m.type==="characterData")doText(m.target);
+    else if(m.type==="attributes")doEl(m.target);
+    else m.addedNodes.forEach(function(n){walk(n);});
+  });
+  busy=false;
+}).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTRS});
+apply();
+})();
+</script>
 </body>
 </html>
