@@ -2273,7 +2273,7 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
 }
 </script>
 <style>
-.lang-row{display:flex;justify-content:flex-end;margin:10px 2px 0}
+.lang-row{display:flex;justify-content:center;margin:16px 2px 4px}.lang-row .lang-switch button{font-size:16px;padding:10px 22px;min-height:44px}.lang-modal{margin:0 0 12px}
 .lang-switch{display:inline-flex;background:var(--card);border:2px solid var(--line);border-radius:999px;padding:3px;gap:3px;box-shadow:0 3px 0 var(--shadow)}
 .lang-switch button{border:0;background:transparent;color:var(--ink);font:inherit;font-weight:900;font-size:14px;padding:6px 14px;border-radius:999px;cursor:pointer;min-height:36px}
 .lang-switch button.on{background:var(--coral);color:#fff}
@@ -2407,7 +2407,7 @@ function doText(n){
 }
 var ATTRS=["aria-label","placeholder","title","alt"];
 function doEl(el){
-  if(el.id==="langSwitch")return;
+  if(el.classList&&el.classList.contains("lang-switch"))return;
   ATTRS.forEach(function(a){
     if(!el.hasAttribute||!el.hasAttribute(a))return;
     var k="attr:"+a,cur=el.getAttribute(a);
@@ -2435,16 +2435,21 @@ function apply(){
   document.documentElement.lang=lang==="en"?"en":"zh-Hant";
   document.title=lang==="en"?"Monster Party Game":"怪獸派對遊戲";
   walk(document.body);
-  var bs=document.querySelectorAll("#langSwitch button");
+  var bs=document.querySelectorAll(".lang-switch button");
   bs.forEach(function(b){b.classList.toggle("on",b.dataset.lang===lang);});
   busy=false;
 }
-var row=document.createElement("div");row.className="lang-row";
-row.innerHTML='<div class="lang-switch" id="langSwitch" role="group" aria-label="Language / 語言"><button type="button" data-lang="zh">中文</button><button type="button" data-lang="en">English</button></div>';
-var hero=document.querySelector(".hero");
-if(hero&&hero.parentNode)hero.parentNode.insertBefore(row,hero);
-row.addEventListener("click",function(e){
-  var b=e.target.closest("button[data-lang]");if(!b)return;
+function makeSwitch(cls){
+  var row=document.createElement("div");row.className="lang-row "+(cls||"");
+  row.innerHTML='<div class="lang-switch" role="group" aria-label="Language / 語言"><button type="button" data-lang="zh">中文</button><button type="button" data-lang="en">English</button></div>';
+  return row;
+}
+var home=document.getElementById("homeScreen");
+if(home)home.appendChild(makeSwitch("lang-home"));
+var ageTitle=document.getElementById("ageTitle");
+if(ageTitle&&ageTitle.parentNode)ageTitle.parentNode.insertBefore(makeSwitch("lang-modal"),ageTitle);
+document.addEventListener("click",function(e){
+  var b=e.target.closest?e.target.closest(".lang-switch button[data-lang]"):null;if(!b)return;
   lang=b.dataset.lang;try{localStorage.setItem(KEY,lang);}catch(err){}
   apply();
 });
