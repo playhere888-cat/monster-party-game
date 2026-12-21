@@ -273,7 +273,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--purple);outline
   background:radial-gradient(circle at 35% 30%,#fff3b0,#ffc93c 55%,#e6a817);
   border:2.5px solid #9a6b00;color:#7a5200;display:grid;place-items:center;
   font-weight:900;font-size:16px;line-height:1;box-shadow:0 3px 0 rgba(0,0,0,.18);
-  animation:coinfall .62s cubic-bezier(.3,.7,.6,1) forwards;
+  animation:coinfall .45s cubic-bezier(.3,.7,.6,1) forwards;
 }
 @keyframes coinfall{
   0%{transform:translateY(-34px) rotateY(0) rotate(-8deg);opacity:0}
@@ -545,7 +545,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--purple);outline
 
 /* 轉盤 */
 .wheel-wrap{position:relative;width:min(80vw,340px);aspect-ratio:1}
-.wheel-wrap svg{width:100%;height:100%;display:block;filter:drop-shadow(0 6px 0 var(--shadow))}
+.wheel-wrap svg{width:100%;height:100%;display:block;filter:drop-shadow(0 6px 0 var(--shadow));pointer-events:none}
 .wheel-pointer{
   position:absolute;top:-14px;left:50%;transform:translateX(-50%);z-index:3;
   width:0;height:0;border-left:17px solid transparent;border-right:17px solid transparent;
@@ -558,6 +558,19 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--purple);outline
   display:grid;place-items:center;overflow:hidden;
 }
 .wheel-hub svg{width:64px;height:64px}
+.wheel-duo{display:flex;flex-direction:column;align-items:center;gap:18px;width:100%}
+.wheel-box{display:flex;flex-direction:column;align-items:center;gap:6px;opacity:.55;transition:opacity .3s}
+.wheel-box.active{opacity:1}
+.wheel-box.active .wheel-wrap{filter:drop-shadow(0 0 14px rgba(255,201,60,.95))}
+.wheel-cap{font-weight:900;font-size:15px;padding-bottom:12px}
+.wheel-fate{width:min(64vw,252px)}
+.wheel-fate .wheel-hub{width:56px;height:56px}
+.wheel-fate .wheel-hub svg{width:48px;height:48px}
+.wheel-status{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:100%}
+.wheel-chip{border:2.5px solid var(--line);border-radius:999px;padding:2px 11px;font-weight:900;font-size:13.5px;background:var(--card)}
+.wheel-chip.now{background:var(--yellow)}
+.wheel-pick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%}
+.wheel-pick .btn{flex:1 1 30%;min-width:96px}
 
 /* 怪獸賽跑 */
 .race-lanes{width:100%;display:flex;flex-direction:column;gap:7px}
@@ -1216,8 +1229,8 @@ var GAMES=[
    rule:"固定手牌，點海底牌翻牌，相加個位數中誰誰喝；海底同牌面才雙倍（同點不同面不雙倍），海底對子＋手牌同牌面三條 3 倍（不看相加個位數）、4 條鐵支 5 倍，54 張翻完結束。",
    tag:"選邊翻牌・鐵支 5 倍"},
   {id:"wheel", icon:"🎡", bg:"#bdf0e8", title:"怪獸幸運轉盤",
-   rule:"轉盤轉到誰，誰就喝。",
-   tag:"全員盯著看・最熱鬧"},
+   rule:"先轉小命運盤（安全、喝1/2倍、指定、鄰居一起、免喝金牌、全員一起），再轉大玩家盤套用事件；免喝金牌抵一次，連中2次下次免喝改指定。",
+   tag:"大小雙盤・事件逆轉"},
   {id:"race", icon:"🏁", bg:"#ffeec2", title:"怪獸賽跑",
    rule:"全員賽跑，最後一名喝，冠軍再指定一位喝。",
    tag:"全員盯著看・衝刺逆轉"},
@@ -1321,9 +1334,9 @@ function initGame(){
 
 /* ============ 1. 大公杯丟金幣 ============ */
 var MUG_MAX_COINS=10;
-var MUG_SPEEDS=[{ms:3200,label:"🐢 慢速"},{ms:2500,label:"🚶 正常"},{ms:1800,label:"⚡ 快速"}];
+var MUG_SPEEDS=[{ms:2400,label:"🐢 慢速"},{ms:1800,label:"🚶 正常"},{ms:1200,label:"⚡ 快速"}];
 function mugCoinsFor(elapsed,chargeMs){
-  var ms=chargeMs||2500;
+  var ms=chargeMs||1800;
   return Math.min(MUG_MAX_COINS,1+Math.floor(Math.min(elapsed,ms)/ms*9));
 }
 /* 容量依人數放大：空杯起算，至少人數×6 枚空間（模擬校準：×4 在丟得大時仍有人沒輪到），人人至少丟一輪 */
@@ -1600,11 +1613,11 @@ function throwCoins(G,base){
         coin.style.setProperty("--fall",Math.round(wrap.clientHeight*(0.4+Math.random()*0.28))+"px");
         layer.appendChild(coin);
         tone(880+rand(520),.08,"triangle");buzz(10);
-        setTimeout(function(){if(coin.parentNode)coin.parentNode.removeChild(coin);},760);
-      },reduced?0:k*55);
+        setTimeout(function(){if(coin.parentNode)coin.parentNode.removeChild(coin);},520);
+      },reduced?0:k*35);
     })(i);
   }
-  var settle=reduced?350:680+totalThrow*55;
+  var settle=reduced?250:420+totalThrow*35;
   setTimeout(function(){
     if(S.G!==G||S.game!=="mug")return;
     G.total+=totalThrow;
@@ -1623,7 +1636,7 @@ function throwCoins(G,base){
       mugTurnUI(G,breakdown+"，杯裡 "+G.total+" / "+G.cap+" 枚。"+(warn||"換 "+pname(G.turn)+" 按住蓄力！"));
       if(remain<=3){tone(880,.14,"square");buzz([50,50,50]);}
       else sndPop();
-    },reduced?150:620);
+    },reduced?120:380);
   },settle);
 }
 function finishMug(G,breakdown){
@@ -1997,10 +2010,30 @@ $("pokerAgain").addEventListener("click",function(){sndPop();initPoker();});
 sndWin();buzz([80,60,120]);confetti();
 }
 
-/* ============ 3. 怪獸幸運轉盤（安全版輪盤） ============ */
+/* ============ 3. 怪獸幸運轉盤（大小雙盤事件版） ============ */
 var WHEEL_COLORS=["#ff8fab","#3aa7ff","#3fbf5f","#ffc93c","#7c5cff","#ff8a5c","#0fb5a3","#ff6b6b","#5c7cfa","#e65cb8"];
-function wheelSVG(){
-  var n=S.count,seg=360/n,cx=170,cy=170,r=162,parts="";
+/* 命運盤 10 格：安全×2、喝1倍×3、喝2倍、指定一人、左右鄰居一起、免喝金牌、全員一起。
+   鄰居一起＝中獎者左右鄰居各喝（中獎者本人不喝）；模擬校準（金牌＋連中保護後）
+   6 人局每回合總喝量期望約 1.18 單位。黃金最後轉：喝2倍格加倍（11 格）。 */
+var FATE_EVENTS=[
+  {id:"safe",icon:"🍀",label:"安全過關",color:"#3fbf5f"},
+  {id:"drink1",icon:"🍻",label:"喝1倍",color:"#3aa7ff"},
+  {id:"designate",icon:"👉",label:"指定一人",color:"#7c5cff"},
+  {id:"drink1",icon:"🍻",label:"喝1倍",color:"#3aa7ff"},
+  {id:"medal",icon:"🏅",label:"免喝金牌",color:"#ffc93c"},
+  {id:"drink2",icon:"🔥",label:"喝2倍",color:"#ff6b6b"},
+  {id:"safe",icon:"🍀",label:"安全過關",color:"#3fbf5f"},
+  {id:"neighbors",icon:"👥",label:"鄰居一起",color:"#0fb5a3"},
+  {id:"drink1",icon:"🍻",label:"喝1倍",color:"#3aa7ff"},
+  {id:"all",icon:"🎉",label:"全員一起",color:"#ff8a5c"}
+];
+function fateList(golden){
+  var list=FATE_EVENTS.slice();
+  if(golden)list.splice(6,0,{id:"drink2",icon:"🔥",label:"喝2倍",color:"#ff6b6b"});
+  return list;
+}
+function wheelSegSVG(id,labels,colors,aria){
+  var n=labels.length,seg=360/n,cx=170,cy=170,r=162,parts="";
   function pt(deg,rad){
     var a=(deg-90)*Math.PI/180;
     return (cx+rad*Math.cos(a)).toFixed(1)+","+(cy+rad*Math.sin(a)).toFixed(1);
@@ -2008,55 +2041,225 @@ function wheelSVG(){
   for(var i=0;i<n;i++){
     var a0=i*seg,a1=(i+1)*seg,mid=a0+seg/2;
     parts+='<path d="M'+cx+','+cy+' L'+pt(a0,r)+' A'+r+','+r+' 0 0 1 '+pt(a1,r)+' Z" '
-      +'fill="'+WHEEL_COLORS[i%10]+'" stroke="#17324f" stroke-width="3"/>';
-    var name=pname(i);if(!/^Player \d+$/.test(name)&&name.length>4)name=name.slice(0,/^[\x00-\x7f]+$/.test(name)?7:4);
-    var fs=n<=6?21:(n<=8?18:15);
+      +'fill="'+colors[i%colors.length]+'" stroke="#17324f" stroke-width="3"/>';
+    var fs=labels[i].length>5?16:(n<=6?21:(n<=8?18:15));
     parts+='<text x="'+cx+'" y="'+(cy-r+42)+'" text-anchor="middle" font-size="'+fs+'" '
-      +'font-weight="900" fill="#17324f" transform="rotate('+mid+' '+cx+' '+cy+')">'+esc(name)+'</text>';
+      +'font-weight="900" fill="#17324f" transform="rotate('+mid+' '+cx+' '+cy+')">'+esc(labels[i])+'</text>';
   }
   parts+='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="#17324f" stroke-width="4"/>';
-  return '<svg viewBox="0 0 340 340" id="wheelSvg" role="img" aria-label="玩家轉盤">'+parts+'</svg>';
+  return '<svg viewBox="0 0 340 340" id="'+id+'" role="img" aria-label="'+aria+'">'+parts+'</svg>';
+}
+function playerWheelSVG(){
+  var labels=[];
+  for(var i=0;i<S.count;i++){
+    var name=pname(i);
+    if(!/^Player \d+$/.test(name)&&name.length>4)name=name.slice(0,/^[\x00-\x7f]+$/.test(name)?7:4);
+    labels.push(name);
+  }
+  return wheelSegSVG("wheelSvg",labels,WHEEL_COLORS,"玩家轉盤");
+}
+function fateWheelSVG(golden){
+  var list=fateList(golden);
+  return wheelSegSVG("fateSvg",list.map(function(e){return e.icon+e.label;}),
+    list.map(function(e){return e.color;}),"命運轉盤");
+}
+function wheelGolden(G){return G.pos===S.count-1;}
+function renderWheelStatus(){
+  var G=S.G,html="";
+  for(var i=0;i<S.count;i++){
+    html+='<span class="wheel-chip'+(i===G.spinner?' now':'')+'">'+esc(pname(i))
+      +(G.medals[i]?" 🏅":"")+(G.streak[i]>=2?" 🔥連中"+G.streak[i]:"")+'</span>';
+  }
+  $("wheelStatus").innerHTML=html;
+}
+function wheelTurnBanner(){
+  var G=S.G;
+  setTurn(G.spinner,(wheelGolden(G)?"⭐ 黃金最後轉・":"")+"第 "+G.round+" 輪・轉盤手");
+  renderWheelStatus();
 }
 function initWheel(){
-  S.G={turn:-1,rotation:0,spinning:false,spins:0};
+  S.G={turn:0,spinner:0,pos:0,round:1,phase:"fate",spinning:false,
+       rotFate:0,rotPlayer:0,fate:null,winner:-1,medals:[],streak:[],lastDesignated:-1,picks:[]};
+  for(var i=0;i<S.count;i++){S.G.medals.push(0);S.G.streak.push(0);}
   $("stage").innerHTML=
-    '<div class="stage-msg" id="wheelMsg">按下按鈕，轉盤轉到誰，誰就喝！</div>'
+    '<div class="stage-msg" id="wheelMsg">先轉小命運盤，再轉大玩家盤！</div>'
+    +'<div class="wheel-status" id="wheelStatus"></div>'
+    +'<div class="wheel-duo">'
+    +'<div class="wheel-box active" id="fateBox"><div class="wheel-cap">🎲 小命運盤</div>'
+    +'<div class="wheel-wrap wheel-fate"><div class="wheel-pointer" aria-hidden="true"></div>'
+    +'<span id="fateWheelSlot">'+fateWheelSVG(false)+'</span>'
+    +'<div class="wheel-hub" aria-hidden="true">'+monsterSVG(4)+'</div></div></div>'
+    +'<div class="wheel-box" id="playerBox"><div class="wheel-cap">🎡 大玩家盤</div>'
     +'<div class="wheel-wrap"><div class="wheel-pointer" aria-hidden="true"></div>'
-    +wheelSVG()
-    +'<div class="wheel-hub" aria-hidden="true">'+monsterSVG(2)+'</div></div>'
-    +'<button type="button" class="btn teal big" id="spinBtn" style="max-width:460px">🎡 轉起來！</button>'
+    +playerWheelSVG()
+    +'<div class="wheel-hub" aria-hidden="true">'+monsterSVG(2)+'</div></div></div>'
+    +'</div>'
+    +'<button type="button" class="btn teal big" id="spinBtn" style="max-width:460px">🎲 轉命運盤！</button>'
+    +'<div id="wheelPick" style="width:100%"></div>'
     +'<div id="wheelResult" style="width:100%"></div>';
-  setTurnFree("全員一起看","誰會被轉到？",S.count+" 人參戰");
-  $("spinBtn").addEventListener("click",spinWheel);
+  wheelTurnBanner();
+  $("spinBtn").addEventListener("click",spinWheelStep);
 }
-function spinWheel(){
-  var G=S.G;if(G.spinning)return;
-  G.spinning=true;G.spins++;
-  $("wheelResult").innerHTML="";
-  $("wheelMsg").textContent="轉盤轉起來了……誰會中獎？😱";
-  var btn=$("spinBtn");btn.disabled=true;btn.textContent="🎡 轉動中……";
-  var n=S.count,seg=360/n,winner=rand(n);
+/* 轉動動畫：easeOutCubic，滴答聲隨格子經過觸發、速度越慢音越低 */
+function animateWheel(svg,fromRot,toRot,segCount,duration,done){
+  var start=null,lastSeg=Math.floor(fromRot/(360/segCount));
+  function frame(ts){
+    if(!start)start=ts;
+    var t=Math.min(1,(ts-start)/duration);
+    var e=1-Math.pow(1-t,3);
+    var rot=fromRot+(toRot-fromRot)*e;
+    svg.style.transform="rotate("+rot+"deg)";
+    var segIdx=Math.floor(rot/(360/segCount));
+    if(segIdx!==lastSeg){
+      lastSeg=segIdx;
+      var speed=1-t;
+      tone(500+Math.round(700*speed),.035,"square");
+      if(speed>0.25)buzz(8);
+    }
+    if(t<1)requestAnimationFrame(frame);
+    else done();
+  }
+  requestAnimationFrame(frame);
+}
+function spinTo(G,which,idx,segCount,done){
+  var seg=360/segCount;
   var jitter=(Math.random()-0.5)*seg*0.62;
-  var targetMod=((360-(winner*seg+seg/2+jitter))%360+360)%360;
-  var currentMod=((G.rotation%360)+360)%360;
+  var targetMod=((360-(idx*seg+seg/2+jitter))%360+360)%360;
+  var cur=which==="fate"?G.rotFate:G.rotPlayer;
+  var currentMod=((cur%360)+360)%360;
   var delta=((targetMod-currentMod)+360)%360;
-  G.rotation+=360*5+delta;
-  var svg=$("wheelSvg");
-  svg.style.transition="transform 3.1s cubic-bezier(.12,.75,.08,1)";
-  svg.style.transform="rotate("+G.rotation+"deg)";
-  var tickIv=setInterval(function(){tone(700+rand(400),.04,"square");},150);
-  buzz(50);
-  setTimeout(function(){
-    clearInterval(tickIv);
-    G.spinning=false;G.turn=winner;
-    addDrink(winner,1);
-    setTurn(winner,"第 "+G.spins+" 轉中獎");
-    $("wheelMsg").textContent="指針停在 "+pname(winner)+"！";
-    $("wheelResult").innerHTML=resultHTML("🍻 "+esc(pname(winner))+" 喝 "+esc(penaltyText(1))+"！",
-      "轉盤選中你了，乾杯！不服氣就再轉一次。");
-    btn.disabled=false;btn.textContent="🎡 再轉一次";
-    sndLose();buzz([90,60,90]);confetti();
-  },3250);
+  var to=cur+360*5+delta;
+  if(which==="fate")G.rotFate=to;else G.rotPlayer=to;
+  var svg=$(which==="fate"?"fateSvg":"wheelSvg");
+  var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  animateWheel(svg,cur,to,segCount,reduced?500:2900,done);
+}
+function spinWheelStep(){
+  var G=S.G;if(G.spinning)return;
+  var btn=$("spinBtn");
+  if(G.phase==="fate"){
+    G.spinning=true;btn.disabled=true;btn.textContent="🎲 命運轉動中……";
+    $("wheelResult").innerHTML="";$("wheelPick").innerHTML="";
+    var golden=wheelGolden(G),list=fateList(golden);
+    var idx=rand(list.length);
+    G.fate=list[idx];
+    $("wheelMsg").textContent=(golden?"⭐ 黃金最後轉！喝2倍格加倍，":"")+"命運盤轉起來了……";
+    buzz(50);
+    spinTo(G,"fate",idx,list.length,function(){
+      G.spinning=false;G.phase="player";
+      $("fateBox").classList.remove("active");$("playerBox").classList.add("active");
+      $("wheelMsg").textContent="🎲 命運："+G.fate.icon+" "+G.fate.label+"！再轉大玩家盤，看誰中獎！";
+      btn.disabled=false;btn.textContent="🎡 轉玩家盤！";
+      sndPop();buzz([60,40,60]);
+    });
+  }else if(G.phase==="player"){
+    G.spinning=true;btn.disabled=true;btn.textContent="🎡 玩家盤轉動中……";
+    $("wheelMsg").textContent="🎲 命運「"+G.fate.label+"」・玩家盤轉起來了……誰會中獎？😱";
+    buzz(50);
+    var winner=rand(S.count);
+    spinTo(G,"player",winner,S.count,function(){
+      G.spinning=false;G.winner=winner;
+      resolveWheelEvent(winner);
+    });
+  }
+}
+/* 結算：先決定喝的人（金牌抵、連中保護改指定），指定類事件排隊讓玩家點選 */
+function resolveWheelEvent(winner){
+  var G=S.G,fate=G.fate,n=S.count;
+  var lines=[],drank={},picks=[];
+  function noteDrink(i,mult,why){
+    drank[i]=(drank[i]||0)+mult;
+    lines.push("🍻 "+esc(pname(i))+" 喝 "+esc(penaltyText(mult))+(why?"（"+why+"）":""));
+  }
+  function resolveOne(i,mult,primary){
+    if(primary&&G.streak[i]>=2){
+      lines.push("🔥 "+esc(pname(i))+" 連中保護，免喝改指定一人！");
+      picks.push({chooser:i,mult:mult,why:"連中保護指定"});
+      return;
+    }
+    if(G.medals[i]>0){
+      G.medals[i]=0;
+      lines.push("🏅 "+esc(pname(i))+" 用免喝金牌抵掉，安全過關！");
+      return;
+    }
+    noteDrink(i,mult,"");
+  }
+  if(fate.id==="safe"||fate.id==="medal"){
+    if(G.medals[winner]<1){
+      G.medals[winner]=1;
+      lines.push("🏅 "+esc(pname(winner))+" 拿到免喝金牌，下次中獎可抵一次！");
+    }else{
+      lines.push("🍀 "+esc(pname(winner))+" 安全過關，金牌已有一張不重複給。");
+    }
+  }else if(fate.id==="drink1"){resolveOne(winner,1,true);}
+  else if(fate.id==="drink2"){resolveOne(winner,2,true);}
+  else if(fate.id==="designate"){
+    lines.push("👉 "+esc(pname(winner))+" 中獎，指定一位喝！");
+    picks.push({chooser:winner,mult:1,why:"指定"});
+  }else if(fate.id==="neighbors"){
+    var left=(winner-1+n)%n,right=(winner+1)%n;
+    lines.push("👥 "+esc(pname(winner))+" 的左右鄰居一起喝！");
+    resolveOne(left,1,false);
+    if(right!==left)resolveOne(right,1,false);
+  }else if(fate.id==="all"){
+    lines.push("🎉 全員一起喝，金牌不能抵！");
+    for(var i=0;i<n;i++)noteDrink(i,1,"");
+  }
+  G.pending={lines:lines,drank:drank};
+  G.picks=picks;
+  if(picks.length)showWheelPick();
+  else finishWheelTurn();
+}
+function showWheelPick(){
+  var G=S.G,pick=G.picks[0];
+  $("wheelMsg").textContent="👉 "+pname(pick.chooser)+" 指定一位喝（不能連續指定同一人）";
+  var html='<div class="wheel-pick">';
+  for(var i=0;i<S.count;i++){
+    if(i===pick.chooser||i===G.lastDesignated)continue;
+    html+='<button type="button" class="btn purple" data-pick="'+i+'">'+esc(pname(i))+'</button>';
+  }
+  html+='</div>';
+  $("wheelPick").innerHTML=html;
+  Array.prototype.forEach.call($("wheelPick").querySelectorAll("[data-pick]"),function(b){
+    b.addEventListener("click",function(){
+      var target=+b.dataset.pick;
+      G.lastDesignated=target;
+      G.pending.drank[target]=(G.pending.drank[target]||0)+pick.mult;
+      G.pending.lines.push("🍻 "+esc(pname(target))+" 喝 "+esc(penaltyText(pick.mult))+"（"+pick.why+"）");
+      G.picks.shift();sndPop();
+      if(G.picks.length)showWheelPick();
+      else{$("wheelPick").innerHTML="";finishWheelTurn();}
+    });
+  });
+}
+function finishWheelTurn(){
+  var G=S.G,pending=G.pending,maxMult=0,anyDrink=false;
+  for(var i=0;i<S.count;i++){
+    var m=pending.drank[i]||0;
+    if(m>0){addDrink(i,m);anyDrink=true;if(m>maxMult)maxMult=m;}
+    G.streak[i]=m>0?G.streak[i]+1:0;
+  }
+  $("wheelMsg").textContent="🎲 "+G.fate.icon+" "+G.fate.label+"・指針停在 "+pname(G.winner)+"！";
+  $("wheelResult").innerHTML=resultHTML(
+    (anyDrink?"🍻 ":"🍀 ")+esc(G.fate.icon+" "+G.fate.label),
+    pending.lines.join("<br>"));
+  if(anyDrink){
+    showDrinkBoom(G.fate.icon+" "+esc(G.fate.label)+"！",pending.lines.join("<br>"),maxMult>=2?2:1);
+    sndLose();buzz([90,60,90]);
+  }else{
+    sndWin();confetti();
+  }
+  /* 換下一位轉盤手；一輪結束進下一輪，黃金最後轉換命運盤格子 */
+  G.pos++;G.spinner=(G.spinner+1)%S.count;
+  if(G.pos>=S.count){G.pos=0;G.round++;}
+  G.phase="fate";G.fate=null;
+  $("playerBox").classList.remove("active");$("fateBox").classList.add("active");
+  $("fateWheelSlot").innerHTML=fateWheelSVG(wheelGolden(G));
+  var svg=$("fateSvg");if(svg)svg.style.transform="rotate("+G.rotFate+"deg)";
+  wheelTurnBanner();
+  var btn=$("spinBtn");
+  btn.disabled=false;
+  btn.textContent=(wheelGolden(G)?"⭐ 黃金最後轉・":"")+"🎲 換 "+pname(G.spinner)+" 轉命運盤！";
 }
 
 /* ============ 4. 怪獸賽跑 ============ */
@@ -2352,7 +2555,7 @@ var D=[
 ["空杯開始・隨機速度・最少與爆杯都喝","Empty start · random speed · fewest & overflow drink"],
 ["海底撲克","Seabed Poker"],["固定手牌，點海底牌翻牌，相加個位數中誰誰喝；海底同牌面才雙倍（同點不同面不雙倍），海底對子＋手牌同牌面三條 3 倍（不看相加個位數）、4 條鐵支 5 倍，54 張翻完結束。","Fixed hand cards. Tap a seabed card to flip — if the units digit hits your hand, you drink. Only a same-rank seabed pair doubles (same points, different rank does not); a seabed pair plus a same-rank hand is three-of-a-kind for 3× regardless of the sum, four-of-a-kind 5×. 54 cards."],
 ["選邊翻牌・鐵支 5 倍","Pick a side · 5× four-of-a-kind"],
-["怪獸幸運轉盤","Monster Lucky Wheel"],["轉盤轉到誰，誰就喝。","Whoever the wheel lands on, drinks."],["全員盯著看・最熱鬧","Everyone watches · loudest game"],
+["怪獸幸運轉盤","Monster Lucky Wheel"],["先轉小命運盤（安全、喝1/2倍、指定、鄰居一起、免喝金牌、全員一起），再轉大玩家盤套用事件；免喝金牌抵一次，連中2次下次免喝改指定。","Spin the small fate wheel first (safe, drink 1×/2×, designate, neighbors, medal, everyone), then the big player wheel. A medal cancels one hit; two hits in a row earns an exemption and a designate."],["大小雙盤・事件逆轉","Two wheels · event twists"],
 ["怪獸賽跑","Monster Race"],["全員賽跑，最後一名喝，冠軍再指定一位喝。","Everyone races — last place drinks, and the champion picks one more."],
 ["全員盯著看・衝刺逆轉","Everyone watches · photo finishes"],
 ["數字炸彈・終極密碼","Number Bomb"],["輪流猜 1–100，猜中炸彈的人喝雙倍。","Take turns guessing 1–100. Hit the bomb, drink double."],["越猜越緊張・心跳加速","Tenser every guess"],
@@ -2393,10 +2596,24 @@ var D=[
 ["沒有人手牌是 ","Nobody holds "],["點，安全過關！"," pts — safe!"],["手牌 ","hand "],["喝 ","drinks "],["倍）","×)"],
 ["海底同牌面雙倍","Same-rank seabed pair — double"],["三條","Three of a kind"],["同牌面三倍","Same rank — triple"],["鐵支！5 倍！","Four of a kind! 5×!"],["三倍！","Triple!"],["雙倍！","Double!"],["有人喝了！","Someone drinks!"],["張翻完了，本局結束！"," cards flipped — round over!"],
 ["本場累計：","Session total: "],["。適量就好，喝口水休息一下。",". Take it easy — have some water."],["重新抽手牌，再來一局","New hands, play again"],
-["玩家轉盤","Player wheel"],["按下按鈕，轉盤轉到誰，誰就喝！","Hit the button — whoever it lands on drinks!"],["轉起來！","Spin!"],
-["全員一起看","Everyone watch"],["誰會被轉到？","Who will it land on?"],[" 人參戰"," players in"],["轉盤轉起來了……誰會中獎？😱","Wheel is spinning… who gets picked? 😱"],
-["轉動中……","Spinning…"],["第 ","Spin "],[" 轉中獎"," winner"],["指針停在 ","Pointer stopped on "],["！","!"],
-["轉盤選中你了，乾杯！不服氣就再轉一次。","The wheel chose you — cheers! Spin again if you dare."],["再轉一次","Spin again"],
+["玩家轉盤","Player wheel"],["命運轉盤","Fate wheel"],["小命運盤","Fate wheel"],["大玩家盤","Player wheel"],
+["先轉小命運盤，再轉大玩家盤！","Spin the fate wheel first, then the player wheel!"],
+["轉命運盤！","Spin fate!"],["轉玩家盤！","Spin players!"],["命運轉動中……","Fate spinning…"],["玩家盤轉動中……","Player wheel spinning…"],
+["安全過關","Safe"],["喝1倍","Drink 1×"],["喝2倍","Drink 2×"],["指定一人","Designate"],["鄰居一起","Neighbors"],["免喝金牌","Medal"],["全員一起","Everyone"],
+["黃金最後轉","Golden last spin"],["黃金最後轉！喝2倍格加倍，","Golden last spin! Drink 2× doubled — "],
+["命運盤轉起來了……","Fate wheel spinning…"],["命運：","Fate: "],["！再轉玩家盤，看誰中獎！","! Now spin the player wheel!"],
+["命運「","Fate “"],["」・玩家盤轉起來了……誰會中獎？😱","” · player wheel spinning… who gets picked? 😱"],
+["輪・轉盤手"," · spinner"],["連中","streak "],
+["連中保護，免喝改指定一人！","streak protection — exempt, designate someone!"],
+["用免喝金牌抵掉，安全過關！","uses the medal — safe!"],
+["拿到免喝金牌，下次中獎可抵一次！","gets a medal — cancels the next hit!"],
+["安全過關，金牌已有一張不重複給。","is safe — already holds a medal."],
+["中獎，指定一位喝！","is picked — designate someone to drink!"],
+["的左右鄰居一起喝！","'s neighbors drink together!"],
+["全員一起喝，金牌不能抵！","Everyone drinks — medals can't cancel this!"],
+["指定一位喝（不能連續指定同一人）","designate someone (not the same person twice in a row)"],
+["連中保護指定","streak designate"],["指定","designated by pick"],
+["指針停在 ","Pointer stopped on "],["換 ","Next: "],["轉命運盤！","Spin fate!"],["第 ","Round "],
 ["小怪獸就定位！最後一名喝，冠軍還能指定一位喝。","Monsters ready! Last place drinks; champion picks one more."],["開始賽跑","Start race"],
 ["全員賽跑","Everyone races"],["誰跑最後誰喝","Last place drinks"],[" 隻參賽"," racers"],["預備……","Ready…"],
 ["衝啊！幫你支持的怪獸加油！","Go! Cheer for your monster!"],["加油打氣（隨機加速一隻）","Cheer (random boost)"],
