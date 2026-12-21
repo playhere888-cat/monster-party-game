@@ -222,7 +222,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--purple);outline
 .turn-banner .avatar svg{width:50px;height:50px}
 .turn-main{flex:1;min-width:0}
 .turn-banner .t1{font-size:13px;font-weight:900;opacity:.75}
-.turn-banner .t2{font-size:23px;font-weight:900;line-height:1.2;word-break:break-all}
+.turn-banner .t2{font-size:23px;font-weight:900;line-height:1.2;overflow-wrap:break-word}
 .turn-banner .t3{margin-left:auto;text-align:right;font-size:13px;font-weight:900;opacity:.8;flex:none}
 .stage{
   margin-top:var(--space);background:var(--stage-bg);border:2.5px solid var(--line);
@@ -237,7 +237,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--purple);outline
   padding:16px 14px;background:linear-gradient(135deg,#ffe29a,#ffb3b3);color:#5b1a1a;
   box-shadow:0 4px 0 var(--shadow);
 }
-.result .r-big{font-size:clamp(24px,6.5vw,34px);font-weight:900;line-height:1.3;word-break:break-all}
+.result .r-big{font-size:clamp(24px,6.5vw,34px);font-weight:900;line-height:1.3;overflow-wrap:break-word}
 .result .r-sub{font-weight:900;font-size:15.5px;margin-top:5px;line-height:1.6}
 @keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
 .pop{animation:pop .45s ease}
@@ -554,7 +554,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--purple);outline
 
 /* 怪獸賽跑 */
 .race-lanes{width:100%;display:flex;flex-direction:column;gap:7px}
-.lane{display:grid;grid-template-columns:64px 1fr;align-items:center;gap:8px}
+.lane{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:8px}
 .lane-name{font-weight:900;font-size:13.5px;line-height:1.25;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
 .lane-name .dot{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid var(--line);margin-right:4px;vertical-align:-1px}
 .track{position:relative;height:48px;border:2.5px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
@@ -579,7 +579,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--purple);outline
 .pick-chip:active{transform:translateY(2px);box-shadow:0 1px 0 var(--shadow)}
 .pick-chip .avatar{width:36px;height:36px}.pick-chip .avatar svg{width:33px;height:33px}
 @media (prefers-reduced-motion:reduce){.racing .runner-in{animation:none}}
-@media (max-width:380px){.lane{grid-template-columns:54px 1fr;gap:6px}.lane-name{font-size:12.5px}}
+@media (max-width:380px){.lane{grid-template-columns:84px 1fr;gap:6px}.lane-name{font-size:12px}}
 
 /* 數字炸彈 */
 .bomb-range{width:100%;max-width:520px}
@@ -2366,7 +2366,7 @@ var D=[
 ["開局公牌鬼牌，","Community joker: "],[" 的鬼牌選了 ","'s joker set to "],["翻到 ","Flipped "],[" 放"," to the "],
 ["下一張必須蓋掉鬼牌（","Next flip must cover the joker ("],["海底還沒滿兩張，先不結算。","Seabed not full — no settle yet."],
 ["沒有人手牌是 ","Nobody holds "],["點，安全過關！"," pts — safe!"],["手牌 ","hand "],["喝 ","drinks "],["倍）","×)"],
-["鐵支！5 倍！","Four of a kind! 5×!"],["三倍！","Triple!"],["雙倍！","Double!"],["有人喝了！","Someone drinks!"],["張翻完了，本局結束！"," cards flipped — round over!"],
+["海底對子雙倍","Seabed pair — double"],["鐵支！5 倍！","Four of a kind! 5×!"],["三倍！","Triple!"],["雙倍！","Double!"],["有人喝了！","Someone drinks!"],["張翻完了，本局結束！"," cards flipped — round over!"],
 ["本場累計：","Session total: "],["。適量就好，喝口水休息一下。",". Take it easy — have some water."],["重新抽手牌，再來一局","New hands, play again"],
 ["玩家轉盤","Player wheel"],["按下按鈕，轉盤轉到誰，誰就喝！","Hit the button — whoever it lands on drinks!"],["轉起來！","Spin!"],
 ["全員一起看","Everyone watch"],["誰會被轉到？","Who will it land on?"],[" 人參戰"," players in"],["轉盤轉起來了……誰會中獎？😱","Wheel is spinning… who gets picked? 😱"],
@@ -2391,6 +2391,7 @@ D.sort(function(a,b){return b[0].length-a[0].length;});
 function tr(t){
   if(lang!=="en"||!t||!/[\u4e00-\u9fff]/.test(t))return t;
   var out=t.replace(/第\s*(\d+)\s*位玩家名字/g,"Player $1 name");
+  out=out.replace(/第\s*(\d+)\s*名/g,function(m,n){n=+n;var s=(n%100>=11&&n%100<=13)?"th":(["th","st","nd","rd"][n%10]||"th");return n+s;});
   for(var i=0;i<D.length;i++){if(out.indexOf(D[i][0])>=0)out=out.split(D[i][0]).join(D[i][1]);}
   out=out.replace(/第\s*(\d+)\s*位玩家名字/g,"Player $1 name").replace(/第\s*(\d+)\s*位/g,"Player $1");
   out=out.replace(/(\d)(sip|cup|can)\b/g,"$1 $2").replace(/\)drinks/g,") drinks").replace(/pts\)/g,"pts)");
