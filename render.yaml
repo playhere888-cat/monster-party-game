@@ -2,7 +2,7 @@ services:
   - type: web
     name: monster-party-game
     runtime: static
-    buildCommand: echo "static site, no build"
+    buildCommand: base64 -d og.jpg.b64 > og.jpg && ls -la og.jpg
     staticPublishPath: .
     routes:
       - type: rewrite
