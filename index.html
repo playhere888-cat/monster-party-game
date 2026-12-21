@@ -1978,7 +1978,7 @@ function wheelSVG(){
     var a0=i*seg,a1=(i+1)*seg,mid=a0+seg/2;
     parts+='<path d="M'+cx+','+cy+' L'+pt(a0,r)+' A'+r+','+r+' 0 0 1 '+pt(a1,r)+' Z" '
       +'fill="'+WHEEL_COLORS[i%10]+'" stroke="#17324f" stroke-width="3"/>';
-    var name=pname(i);if(name.length>4)name=name.slice(0,4);
+    var name=pname(i);if(!/^Player \d+$/.test(name)&&name.length>4)name=name.slice(0,/^[\x00-\x7f]+$/.test(name)?7:4);
     var fs=n<=6?21:(n<=8?18:15);
     parts+='<text x="'+cx+'" y="'+(cy-r+42)+'" text-anchor="middle" font-size="'+fs+'" '
       +'font-weight="900" fill="#17324f" transform="rotate('+mid+' '+cx+' '+cy+')">'+esc(name)+'</text>';
