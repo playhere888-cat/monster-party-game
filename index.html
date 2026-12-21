@@ -594,16 +594,22 @@ input[type=range]{width:100%;max-width:520px;height:44px;accent-color:var(--cora
 .hist{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;width:100%}
 .hist span{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:3px 11px;font-weight:900;font-size:13.5px}
 
-/* 頁尾警示 */
-.footer-warn{margin-top:20px;text-align:center}
-.footer-warn .fw-big{display:block}
-.footer-warn .fw-big{font-size:19px;font-weight:900;line-height:1.7}
-.footer-warn p{margin:6px 0 0;font-weight:700;font-size:13.5px;line-height:1.7}
-.copyright{
-  margin-top:16px;padding:0 8px;text-align:center;color:var(--muted);
-  font-size:12.5px;font-weight:700;line-height:1.75;overflow-wrap:break-word;
+/* 頁尾警示：不用上方標語的膠囊形，改圓角卡片避免長文貼邊被切 */
+.footer-warn{display:block;margin-top:20px;text-align:center;border-radius:24px;padding:16px 18px}
+.footer-warn>span{display:block;width:100%;min-width:0}
+.footer-warn .fw-big{display:block;font-size:17px;font-weight:900;line-height:1.55;text-wrap:balance;overflow-wrap:break-word}
+.footer-warn .fw-line{white-space:nowrap}
+.footer-warn p{margin:8px 0 0;font-weight:700;font-size:13.5px;line-height:1.7;text-wrap:balance;overflow-wrap:break-word}
+@media (max-width:600px){
+  .footer-warn{border-radius:22px;padding:15px 16px}
+  .footer-warn .fw-line{display:block}
+  .footer-warn .fw-sep{display:none}
 }
-.copyright strong{display:block;color:var(--ink);font-size:13px;font-weight:900}
+.copyright{
+  margin-top:14px;padding:0 10px;text-align:center;color:var(--muted);
+  font-size:12.5px;font-weight:700;line-height:1.75;overflow-wrap:break-word;text-wrap:balance;
+}
+.copyright strong{display:block;color:var(--ink);font-size:13px;font-weight:900;line-height:1.6}
 
 /* 加入主畫面 */
 .install-card{
@@ -800,8 +806,8 @@ input[type=range]{width:100%;max-width:520px;height:44px;accent-color:var(--cora
   </main>
 
   <footer class="warn footer-warn" role="note">
-    <span style="width:100%">
-      <span class="fw-big">🚫 未滿十八歲禁止飲酒・酒後不開車，安全有保障</span>
+    <span>
+      <span class="fw-big"><span class="fw-line">🚫 未滿十八歲禁止飲酒</span><span class="fw-sep">・</span><span class="fw-line">酒後不開車，安全有保障</span></span>
       <p>飲酒過量有害健康・孕婦飲酒可能導致胎兒出生缺陷・請適量飲酒，量力而為<br>
       不喝酒的人用茶、果汁或氣泡水代替，派對一樣熱鬧。</p>
     </span>
