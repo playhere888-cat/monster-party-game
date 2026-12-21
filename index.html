@@ -2287,7 +2287,8 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
 }
 </script>
 <style>
-.lang-row{display:flex;justify-content:center;margin:16px 2px 4px}.lang-row .lang-switch button{font-size:16px;padding:10px 22px;min-height:44px}.lang-modal{margin:0 0 12px}
+.lang-row{display:flex;justify-content:center;margin:16px 2px 4px}
+.visit-count{text-align:center;font-weight:900;font-size:14.5px;color:var(--muted);margin:8px 2px 2px}.lang-row .lang-switch button{font-size:16px;padding:10px 22px;min-height:44px}.lang-modal{margin:0 0 12px}
 .lang-switch{display:inline-flex;background:var(--card);border:2px solid var(--line);border-radius:999px;padding:3px;gap:3px;box-shadow:0 3px 0 var(--shadow)}
 .lang-switch button{border:0;background:transparent;color:var(--ink);font:inherit;font-weight:900;font-size:14px;padding:6px 14px;border-radius:999px;cursor:pointer;min-height:36px}
 .lang-switch button.on{background:var(--coral);color:#fff}
@@ -2365,7 +2366,7 @@ var D=[
 ["換 ","Next: "],[" 按住蓄力！"," hold to charge!"],["滿出來了！","Overflow!"],
 ["鬼牌","Joker"],["左海底","Left seabed"],["右海底","Right seabed"],["選 A–K！","pick A–K!"],["當 "," as "],[" 點）"," pts)"],[" 點"," pts"],["點"," pts"],
 ["開局公牌翻好了。","Community cards are out."],["大家固定手牌","Fixed hand cards"],["點、A＝1 點；同牌標記是鐵支候選，同點不同牌面只雙倍）"," pts, A=1; same-rank marks can make four-of-a-kind; same points, different rank = double only)"],
-["牌堆剩","Deck: "],["張"," cards"],["👆 點左邊或右邊的海底牌，翻牌放那邊","👆 Tap the left or right seabed card to flip onto that side"],["點這邊翻牌","Tap this side to flip"],
+["牌堆剩","Deck: "],["張"," cards"],["👆 點左邊或右邊的海底牌，翻牌放那邊","👆 Tap the left or right seabed card to flip onto that side"],["點這邊翻牌","Tap this side to flip"],["👁️ 已有 ","👁️ "],[" 人來玩"," visits"],
 ["開局公牌：左海底 ","Community: left "],["、右海底 ",", right "],["兩張都是鬼牌，請 ","Both jokers — "],["。翻到鬼牌，請 ",". Joker flipped — "],["選 A–K","pick A–K"],
 ["先左後右，選完一起結算）","left first, then right; settle together)"],["下一張必須蓋掉鬼牌。","Next card must cover the joker."],
 ["本局結束","Round over"],["54 張翻完了","All 54 cards flipped"],["看本場累計","See session totals"],["翻到鬼牌・選 A–K","Joker — pick A–K"],["必須蓋","must cover "],
@@ -2461,6 +2462,19 @@ function makeSwitch(cls){
 }
 var home=document.getElementById("homeScreen");
 if(home)home.appendChild(makeSwitch("lang-home"));
+/* 瀏覽人數：免費 abacus 計數 API，同 session 只計一次；失敗不顯示，不造假數字 */
+if(home){
+  var vc=document.createElement("div");vc.className="visit-count";vc.hidden=true;home.appendChild(vc);
+  var counted=false;try{counted=!!sessionStorage.getItem("monster-party-counted");}catch(e){}
+  fetch("https://abacus.jasoncameron.dev/"+(counted?"get":"hit")+"/monster-party-game-onrender/visits")
+  .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
+  .then(function(d){
+    if(!d||typeof d.value!=="number"||d.value<1)return;
+    try{sessionStorage.setItem("monster-party-counted","1");}catch(e){}
+    vc.textContent="👁️ 已有 "+d.value.toLocaleString()+" 人來玩";
+    vc.hidden=false;
+  }).catch(function(){vc.hidden=true;});
+}
 var ageTitle=document.getElementById("ageTitle");
 if(ageTitle&&ageTitle.parentNode)ageTitle.parentNode.insertBefore(makeSwitch("lang-modal"),ageTitle);
 document.addEventListener("click",function(e){
