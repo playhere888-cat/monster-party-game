@@ -1206,7 +1206,7 @@ var GAMES=[
    rule:"半滿開始，按住蓄力丟金幣；丟最少與滿出來的人都喝。",
    tag:"半滿開始・最少與爆杯都喝"},
   {id:"poker", icon:"🃏", bg:"#ddd2ff", title:"海底撲克",
-   rule:"固定手牌，選邊翻海底牌，相加個位數中誰誰喝；對子雙倍、鐵支 5 倍，54 張翻完結束。",
+   rule:"固定手牌，選邊翻海底牌，相加個位數中誰誰喝；對子雙倍、同牌面三倍、兩人同牌面鐵支 5 倍，54 張翻完結束。",
    tag:"選邊翻牌・鐵支 5 倍"},
   {id:"wheel", icon:"🎡", bg:"#bdf0e8", title:"怪獸幸運轉盤",
    rule:"轉盤轉到誰，誰就喝。",
@@ -1670,13 +1670,17 @@ if(!left||!right)return null;
 var lp=seaPoint(left),rp=seaPoint(right);
 if(lp===null||rp===null||lp===undefined||rp===undefined)return null;
 var sum=(lp+rp)%10,pair=(lp===rp),group={};
-hands.forEach(function(h){group[h.point]=(group[h.point]||0)+1;});
+/* 三倍/鐵支須手牌牌面與海底對子牌面相同；同點不同牌面（如 K/J 對 Q+Q）只雙倍 */
+var lr=left.joker?(left.chosenRank||null):left.rank;
+var rr=right.joker?(right.chosenRank||null):right.rank;
+var pairRank=(pair&&lr&&lr===rr)?lr:null;
+hands.forEach(function(h){group[h.rank]=(group[h.rank]||0)+1;});
 var drinkers=[];
 hands.forEach(function(h,i){
 if(h.point%10!==sum)return;
 var mult=1,reason="";
-if(pair&&group[h.point]>=2){mult=5;reason="鐵支";}
-else if(h.rank==="10"&&left.rank==="10"&&right.rank==="10"){mult=3;reason="10＋10 三倍";}
+if(pairRank&&h.rank===pairRank&&group[h.rank]>=2){mult=5;reason="鐵支";}
+else if(pairRank&&h.rank===pairRank){mult=3;reason="同牌面三倍";}
 else if(pair){mult=2;reason="海底對子雙倍";}
 drinkers.push({i:i,mult:mult,reason:reason});
 });
@@ -1709,7 +1713,7 @@ forceSide:null,pendingJoker:null,finished:false,
 lastDrinkers:[],totalFlip:totalFlip,
 settle:{cls:"info",html:"開局公牌翻好了。"}};
 $("stage").innerHTML=
-'<div class="section-label">🖐️ 大家固定手牌 <span>（J/Q/K＝10 點、A＝1 點；同點標記是鐵支候選）</span></div>'
+'<div class="section-label">🖐️ 大家固定手牌 <span>（J/Q/K＝10 點、A＝1 點；同牌標記是鐵支候選，同點不同牌面只雙倍）</span></div>'
 +'<div class="hand-grid" id="handGrid"></div>'
 +'<div class="deck-info">'
 +'<div class="capacity-label"><span>🂠 牌堆剩 <span class="cap-num" id="deckNum"></span> 張</span>'
@@ -1765,14 +1769,14 @@ else if(G.forceSide)setTurn(G.turn,"必須蓋"+sideName(G.forceSide));
 else setTurn(G.turn,"牌堆剩 "+G.deck.length+" 張");
 /* 固定手牌 */
 var group={};
-G.hands.forEach(function(h){group[h.point]=(group[h.point]||0)+1;});
+G.hands.forEach(function(h){group[h.rank]=(group[h.rank]||0)+1;});
 $("handGrid").innerHTML=G.hands.map(function(h,i){
 var cls="hand-chip"+(!G.finished&&i===G.turn?" now":"")
 +(G.lastDrinkers.indexOf(i)>=0?" drink":"");
 return '<div class="'+cls+'">'+avatarHTML(i)
 +'<span class="hc-main"><span class="hc-name">'+esc(pname(i))+'</span>'
 +'<span class="hc-card'+(h.red?' red':'')+'">'+h.suit+' '+h.rank+'・'+h.point+' 點</span>'
-+(group[h.point]>=2?'<span class="iron-tag">同點×'+group[h.point]+'</span>':"")
++(group[h.rank]>=2?'<span class="iron-tag">同牌×'+group[h.rank]+'</span>':"")
 +'</span></div>';
 }).join("");
 /* 牌堆 */
@@ -2326,7 +2330,7 @@ var D=[
 ["點「安裝」，之後從桌面或程式集開啟 🎉","Tap Install, then open it from your desktop 🎉"],
 ["大公杯丟金幣","Giant Mug Coin Toss"],["半滿開始，按住蓄力丟金幣；丟最少與滿出來的人都喝。","Starts half full. Hold to charge, release to toss coins — fewest tossed and whoever overflows both drink."],
 ["半滿開始・最少與爆杯都喝","Half full · fewest & overflow drink"],
-["海底撲克","Seabed Poker"],["固定手牌，選邊翻海底牌，相加個位數中誰誰喝；對子雙倍、鐵支 5 倍，54 張翻完結束。","Fixed hand cards. Pick a side, flip seabed cards — if the units digit hits your hand, you drink. Pairs double, four-of-a-kind 5×. 54 cards."],
+["海底撲克","Seabed Poker"],["固定手牌，選邊翻海底牌，相加個位數中誰誰喝；對子雙倍、同牌面三倍、兩人同牌面鐵支 5 倍，54 張翻完結束。","Fixed hand cards. Pick a side, flip seabed cards — if the units digit hits your hand, you drink. Pair doubles, same rank triples, two with that rank = four-of-a-kind 5×. 54 cards."],
 ["選邊翻牌・鐵支 5 倍","Pick a side · 5× four-of-a-kind"],
 ["怪獸幸運轉盤","Monster Lucky Wheel"],["轉盤轉到誰，誰就喝。","Whoever the wheel lands on, drinks."],["全員盯著看・最熱鬧","Everyone watches · loudest game"],
 ["怪獸賽跑","Monster Race"],["全員賽跑，最後一名喝，冠軍再指定一位喝。","Everyone races — last place drinks, and the champion picks one more."],
@@ -2350,12 +2354,12 @@ var D=[
 ["再來一杯","One more mug"],["換一杯半滿的新杯子，容量重新隨機 40–56 枚","Fresh half-full mug, new random capacity 40–56 coins"],
 ["換 ","Next: "],[" 按住蓄力！"," hold to charge!"],["滿出來了！","Overflow!"],
 ["鬼牌","Joker"],["左海底","Left seabed"],["右海底","Right seabed"],["選 A–K！","pick A–K!"],["當 "," as "],[" 點）"," pts)"],[" 點"," pts"],["點"," pts"],
-["開局公牌翻好了。","Community cards are out."],["大家固定手牌","Fixed hand cards"],["點、A＝1 點；同點標記是鐵支候選）"," pts, A=1; matching points can make four-of-a-kind)"],
+["開局公牌翻好了。","Community cards are out."],["大家固定手牌","Fixed hand cards"],["點、A＝1 點；同牌標記是鐵支候選，同點不同牌面只雙倍）"," pts, A=1; same-rank marks can make four-of-a-kind; same points, different rank = double only)"],
 ["牌堆剩","Deck: "],["張"," cards"],["放左邊翻牌","Flip to the left"],["放右邊翻牌 ➡","Flip to the right ➡"],
 ["開局公牌：左海底 ","Community: left "],["、右海底 ",", right "],["兩張都是鬼牌，請 ","Both jokers — "],["。翻到鬼牌，請 ",". Joker flipped — "],["選 A–K","pick A–K"],
 ["先左後右，選完一起結算）","left first, then right; settle together)"],["下一張必須蓋掉鬼牌。","Next card must cover the joker."],
 ["本局結束","Round over"],["54 張翻完了","All 54 cards flipped"],["看本場累計","See session totals"],["翻到鬼牌・選 A–K","Joker — pick A–K"],["必須蓋","must cover "],
-["牌堆剩 ","Deck: "],[" 張"," cards"],["同點×","match ×"],["整副翻完了","Deck finished"],["已翻 ","Flipped "],[" 張（含 2 張鬼牌）"," cards (incl. 2 jokers)"],
+["牌堆剩 ","Deck: "],[" 張"," cards"],["同牌×","same rank ×"],["整副翻完了","Deck finished"],["已翻 ","Flipped "],[" 張（含 2 張鬼牌）"," cards (incl. 2 jokers)"],
 ["堆疊 ","stack "],[" 張）"," cards)"],["還沒翻","Not flipped yet"],["等第一張","waiting"],["鬼牌・等選 A–K","Joker — pick A–K"],["鬼牌＝","Joker = "],["點數 ","Points: "],
 ["鬼牌等選 A–K，選好才結算","Joker waiting for A–K pick"],["左 ","Left "],[" ＋ 右 "," + Right "],["，個位數 ",", units digit "],["對應手牌 10 點）","matches a 10-point hand)"],
 ["海底還沒滿兩張，不結算","Seabed not full yet — no settle"],["鬼牌當 ","Joker as "],["鬼牌要當哪一張？","What should the joker be?"],
@@ -2366,7 +2370,7 @@ var D=[
 ["開局公牌鬼牌，","Community joker: "],[" 的鬼牌選了 ","'s joker set to "],["翻到 ","Flipped "],[" 放"," to the "],
 ["下一張必須蓋掉鬼牌（","Next flip must cover the joker ("],["海底還沒滿兩張，先不結算。","Seabed not full — no settle yet."],
 ["沒有人手牌是 ","Nobody holds "],["點，安全過關！"," pts — safe!"],["手牌 ","hand "],["喝 ","drinks "],["倍）","×)"],
-["海底對子雙倍","Seabed pair — double"],["鐵支！5 倍！","Four of a kind! 5×!"],["三倍！","Triple!"],["雙倍！","Double!"],["有人喝了！","Someone drinks!"],["張翻完了，本局結束！"," cards flipped — round over!"],
+["海底對子雙倍","Seabed pair — double"],["同牌面三倍","Same rank — triple"],["鐵支！5 倍！","Four of a kind! 5×!"],["三倍！","Triple!"],["雙倍！","Double!"],["有人喝了！","Someone drinks!"],["張翻完了，本局結束！"," cards flipped — round over!"],
 ["本場累計：","Session total: "],["。適量就好，喝口水休息一下。",". Take it easy — have some water."],["重新抽手牌，再來一局","New hands, play again"],
 ["玩家轉盤","Player wheel"],["按下按鈕，轉盤轉到誰，誰就喝！","Hit the button — whoever it lands on drinks!"],["轉起來！","Spin!"],
 ["全員一起看","Everyone watch"],["誰會被轉到？","Who will it land on?"],[" 人參戰"," players in"],["轉盤轉起來了……誰會中獎？😱","Wheel is spinning… who gets picked? 😱"],
