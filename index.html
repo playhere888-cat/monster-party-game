@@ -1210,8 +1210,8 @@ $("unitCustom").addEventListener("input",function(){
 /* ============ 遊戲清單 ============ */
 var GAMES=[
   {id:"mug", icon:"🍺", bg:"#ffe9b3", title:"大公杯丟金幣",
-   rule:"半滿開始，按住蓄力丟金幣；丟最少與滿出來的人都喝。",
-   tag:"半滿開始・最少與爆杯都喝"},
+   rule:"空杯開始，按住蓄力丟金幣；每輪隨機速度，丟最少與裝滿爆杯的人都喝。",
+   tag:"空杯開始・隨機速度・最少與爆杯都喝"},
   {id:"poker", icon:"🃏", bg:"#ddd2ff", title:"海底撲克",
    rule:"固定手牌，點海底牌翻牌，相加個位數中誰誰喝；海底同牌面才雙倍（同點不同面不雙倍），海底對子＋手牌同牌面三條 3 倍（不看相加個位數）、4 條鐵支 5 倍，54 張翻完結束。",
    tag:"選邊翻牌・鐵支 5 倍"},
@@ -1320,9 +1320,22 @@ function initGame(){
 }
 
 /* ============ 1. 大公杯丟金幣 ============ */
-var MUG_CHARGE_MS=2500, MUG_MAX_COINS=10;
-function mugCoinsFor(elapsed){
-  return Math.min(MUG_MAX_COINS,1+Math.floor(Math.min(elapsed,MUG_CHARGE_MS)/MUG_CHARGE_MS*9));
+var MUG_MAX_COINS=10;
+var MUG_SPEEDS=[{ms:3200,label:"🐢 慢速"},{ms:2500,label:"🚶 正常"},{ms:1800,label:"⚡ 快速"}];
+function mugCoinsFor(elapsed,chargeMs){
+  var ms=chargeMs||2500;
+  return Math.min(MUG_MAX_COINS,1+Math.floor(Math.min(elapsed,ms)/ms*9));
+}
+/* 容量依人數放大：空杯起算，至少人數×6 枚空間（模擬校準：×4 在丟得大時仍有人沒輪到），人人至少丟一輪 */
+function mugCap(count,roll){
+  return Math.max(28,count*6)+roll*2;
+}
+/* 濺出跟蓄力掛鉤：短按 1–2 枚上限 1；剩 ≤3 枚濺出減半（向下取整） */
+function mugSplash(base,remain,roll){
+  var sp=[0,0,0,1,1,2][roll%6];
+  if(base<=2)sp=Math.min(sp,1);
+  if(remain<=3)sp=Math.floor(sp/2);
+  return sp;
 }
 function mugSVG(){
   var ribs="",ticks="";
@@ -1384,11 +1397,12 @@ function mugSVG(){
     +'</svg>';
 }
 function initMug(){
-  var cap=40+rand(9)*2;
-  var G={turn:0,total:cap/2,cap:cap,throws:[],busy:false,finished:false,
+  var cap=mugCap(S.count,rand(9));
+  var speed=MUG_SPEEDS[rand(3)];
+  var G={turn:0,total:0,cap:cap,chargeMs:speed.ms,speedLabel:speed.label,throws:[],busy:false,finished:false,
     charging:false,chargeStart:0,chargeRAF:0,pointerId:null,lastCoins:1,fullBuzzed:false};
   S.G=G;
-  var segs="";for(var i=0;i<MUG_MAX_COINS;i++)segs+="<span></span>";
+  var segs="";for(var i=0;i<MUG_MAX_COINS-1;i++)segs+="<span></span>";
   $("stage").innerHTML='<div class="mug-stage">'
     +'<div class="stage-msg" id="mugMsg" aria-live="polite"></div>'
     +'<div class="mug-wrap" id="mugWrap">'+mugSVG()+'<div class="coin-layer" id="coinLayer" aria-hidden="true"></div></div>'
@@ -1440,13 +1454,13 @@ function initMug(){
     if(G.charging&&G.pointerId==="key")cancelCharge(G);
   });
   paintMug(G);
-  mugTurnUI(G,"杯子半滿開始（"+G.total+" / "+G.cap+" 枚），還能裝 "+(G.cap-G.total)+" 枚。丟最少的人和滿出來的人都要喝！換 "+pname(G.turn)+" 先丟。");
+  mugTurnUI(G,"空杯開始（0 / "+G.cap+" 枚），本輪"+G.speedLabel+"蓄力（"+(G.chargeMs/1000)+" 秒滿格）。丟最少的人和裝滿爆杯的人都要喝！換 "+pname(G.turn)+" 先丟。");
 }
 function mugTurnUI(G,msg){
   setTurn(G.turn,"杯裡 "+G.total+" / "+G.cap+" 枚");
   $("mugMsg").textContent=msg;
-  $("holdMain").textContent="🪙 按住蓄力，放開丟幣";
-  $("holdSub").textContent=pname(G.turn)+"：短按只丟 1 枚可能變丟最少要喝；按越久丟越多（上限 10 枚，還可能濺起 0–2 枚）";
+  $("holdMain").textContent="🪙 按住蓄力，放開丟幣（本輪"+G.speedLabel+"）";
+  $("holdSub").textContent=pname(G.turn)+"：短按只丟 1 枚可能變丟最少要喝；按越久丟越多（上限 10 枚，濺起看蓄力，短按最多 +1）";
   $("holdBtn").disabled=false;
   resetChargeUI(G);
 }
@@ -1463,11 +1477,12 @@ function paintMug(G){
   liquid.setAttribute("y",top.toFixed(1));
   liquid.setAttribute("height",(270-top).toFixed(1));
   $("mugFoam").setAttribute("transform","translate(0,"+(top-4).toFixed(1)+")");
+  $("mugFoam").style.display=G.total>0?"":"none";
   var danger=pct>=0.8;
   $("beerStop1").setAttribute("stop-color",danger?"#ff9a7a":"#ffd35c");
   $("beerStop2").setAttribute("stop-color",danger?"#e04f4f":"#f59e0b");
   /* 氣泡 */
-  var bub="",seeds=[82,118,152,188,98,168,132,204,74,142];
+  var bub="",seeds=G.total>0?[82,118,152,188,98,168,132,204,74,142]:[];
   for(var i=0;i<seeds.length;i++){
     var by=top+18+((i*37)%Math.max(20,(258-top-24)));
     bub+='<circle cx="'+seeds[i]+'" cy="'+by.toFixed(0)+'" r="'+(3+(i%3)*1.6)+'" fill="#ffffff" opacity=".45"/>';
@@ -1489,7 +1504,7 @@ function paintMug(G){
   $("mugCapNum").textContent=G.total+" / "+G.cap+" 枚";
   var remain=G.cap-G.total,remEl=$("mugRemain");
   if(remain<0)remEl.textContent="💦 滿出來了！超出 "+(-remain)+" 枚";
-  else if(remain===0)remEl.textContent="⚠️ 剛好裝滿，下一枚就爆！";
+  else if(remain===0)remEl.textContent="💦 剛好裝滿，爆杯了！";
   else remEl.textContent="還能裝 "+remain+" 枚"+(remain<=3?"，超危險！":"");
   remEl.classList.toggle("danger-txt",remain<=3);
   var fill=$("mugCapFill");
@@ -1525,21 +1540,21 @@ function startCharge(G,pointerId){
   var tick=function(){
     if(S.G!==G||S.game!=="mug"||!G.charging)return;
     var now=(window.performance&&performance.now)?performance.now():Date.now();
-    var elapsed=Math.min(now-G.chargeStart,MUG_CHARGE_MS);
-    var coins=mugCoinsFor(elapsed);
+    var elapsed=Math.min(now-G.chargeStart,G.chargeMs);
+    var coins=mugCoinsFor(elapsed,G.chargeMs);
     if(coins>G.lastCoins){
       G.lastCoins=coins;
       tone(420+coins*55,.07,"triangle");buzz(12);
     }
-    if(elapsed>=MUG_CHARGE_MS&&!G.fullBuzzed){
+    if(elapsed>=G.chargeMs&&!G.fullBuzzed){
       G.fullBuzzed=true;buzz([40,40,40]);
     }
-    $("chargeFill").style.width=(elapsed/MUG_CHARGE_MS*100)+"%";
+    $("chargeFill").style.width=(elapsed/G.chargeMs*100)+"%";
     $("chargeLabel").innerHTML="蓄力 "+(elapsed/1000).toFixed(2)+" 秒・放開丟 "
       +'<span class="charge-coins">'+coins+' 枚</span>'
-      +(elapsed>=MUG_CHARGE_MS?"（蓄滿了！）":"");
+      +(elapsed>=G.chargeMs?"（蓄滿了！）":"");
     $("holdMain").textContent="🪙 放開丟 "+coins+" 枚！";
-    $("holdSub").textContent="按越久丟越多，還可能濺起多掉 0–2 枚";
+    $("holdSub").textContent="本輪"+G.speedLabel+"，按越久丟越多，濺起看蓄力（短按最多 +1）";
     G.chargeRAF=requestAnimationFrame(tick);
   };
   tick();
@@ -1555,17 +1570,17 @@ function stopCharge(G){
 function cancelCharge(G){
   stopCharge(G);
   resetChargeUI(G);
-  $("holdMain").textContent="🪙 按住蓄力，放開丟幣";
+  $("holdMain").textContent="🪙 按住蓄力，放開丟幣（本輪"+G.speedLabel+"）";
   $("mugMsg").textContent="蓄力取消了，"+pname(G.turn)+" 再按一次。";
 }
 function endCharge(G){
   var elapsed=stopCharge(G);
-  throwCoins(G,mugCoinsFor(elapsed));
+  throwCoins(G,mugCoinsFor(elapsed,G.chargeMs));
 }
 function throwCoins(G,base){
   if(G.busy||G.finished)return;
   G.busy=true;
-  var splash=[0,0,0,1,1,2][rand(6)];
+  var splash=mugSplash(base,G.cap-G.total,rand(6));
   var totalThrow=base+splash;
   var btn=$("holdBtn");btn.disabled=true;
   $("holdMain").textContent="🪙 金幣掉進杯裡……";
@@ -1600,12 +1615,11 @@ function throwCoins(G,base){
     setTimeout(function(){
       if(S.G!==G||S.game!=="mug")return;
       G.busy=false;
-      if(G.total>G.cap){finishMug(G,breakdown);return;}
+      if(G.total>=G.cap){finishMug(G,breakdown);return;}
       var remain=G.cap-G.total;
       G.turn=(G.turn+1)%S.count;
       var warn="";
-      if(remain===0)warn="⚠️ 剛好裝滿沒溢出！下一位 "+pname(G.turn)+" 丟任何一枚都會爆杯，超危險！";
-      else if(remain<=3)warn="只剩 "+remain+" 枚空間，"+pname(G.turn)+" 小心，短按也可能濺起爆杯！";
+      if(remain<=3)warn="只剩 "+remain+" 枚空間，"+pname(G.turn)+" 小心，裝滿就爆杯！";
       mugTurnUI(G,breakdown+"，杯裡 "+G.total+" / "+G.cap+" 枚。"+(warn||"換 "+pname(G.turn)+" 按住蓄力！"));
       if(remain<=3){tone(880,.14,"square");buzz([50,50,50]);}
       else sndPop();
@@ -1624,17 +1638,17 @@ function finishMug(G,breakdown){
   wrap.classList.remove("danger");wrap.classList.add("burst");
   var leastNames=least.players.map(pname).join("、");
   var both=least.players.indexOf(loser)>=0;
-  setTurn(loser,"滿出來了！超出 "+over+" 枚");
-  $("mugMsg").textContent="💦 滿出來了！"+breakdown+"。丟最少的是 "+leastNames+"（"+least.min+" 枚），一起喝！";
+  setTurn(loser,over>0?"滿出來了！超出 "+over+" 枚":"剛好裝滿，爆杯了！");
+  $("mugMsg").textContent=(over>0?"💦 滿出來了！":"💦 剛好裝滿，爆杯了！")+breakdown+"。丟最少的是 "+leastNames+"（"+least.min+" 枚），一起喝！";
   var big=(both&&least.players.length===1)
     ?"🍺💦 "+esc(pname(loser))+" 丟最少又讓杯子滿出來，喝雙倍 "+esc(penaltyText(2))+"！"
     :"🍺 "+esc(leastNames)+" 丟最少喝 "+esc(penaltyText(1))+"；💦 "+esc(pname(loser))+" 滿出來"+(both?"再":"")+"喝 "+esc(penaltyText(1))+(both?"（共雙倍）":"")+"！";
   $("mugResult").innerHTML=resultHTML(big,
-    "丟最少 "+least.min+" 枚（"+esc(leastNames)+"）；這一杯半滿開始，裝到 "+G.total+" / "+G.cap+" 枚，超出 "+over+" 枚。乾杯！適量就好。");
+    "丟最少 "+least.min+" 枚（"+esc(leastNames)+"）；這一杯空杯開始，裝到 "+G.total+" / "+G.cap+" 枚"+(over>0?"，超出 "+over+" 枚":"，剛好裝滿")+"。乾杯！適量就好。");
   var btn=$("holdBtn");
   btn.disabled=false;btn.classList.add("again");
   $("holdMain").textContent="🍺 再來一杯";
-  $("holdSub").textContent="換一杯半滿的新杯子，容量重新隨機 40–56 枚";
+  $("holdSub").textContent="換一杯空杯重新開始，容量依人數隨機，速度重新抽";
   resetChargeUI(G);
   sndLose();
   [660,520,390].forEach(function(f,i){tone(f,.18,"triangle",i*.12);});
@@ -2334,8 +2348,8 @@ var D=[
 ["選「安裝應用程式」或「加入主畫面」","Choose “Install app” or “Add to Home Screen”"],["點「安裝／加入」，完成 🎉","Tap Install / Add 🎉"],
 ["點瀏覽器網址列右邊的安裝圖示","Tap the install icon in the address bar"],["找不到的話，點右上角「⋮」選單，找「安裝怪獸派對遊戲」。","Can't find it? Open the ⋮ menu and look for “Install Monster Party Game”."],
 ["點「安裝」，之後從桌面或程式集開啟 🎉","Tap Install, then open it from your desktop 🎉"],
-["大公杯丟金幣","Giant Mug Coin Toss"],["半滿開始，按住蓄力丟金幣；丟最少與滿出來的人都喝。","Starts half full. Hold to charge, release to toss coins — fewest tossed and whoever overflows both drink."],
-["半滿開始・最少與爆杯都喝","Half full · fewest & overflow drink"],
+["大公杯丟金幣","Giant Mug Coin Toss"],["空杯開始，按住蓄力丟金幣；每輪隨機速度，丟最少與裝滿爆杯的人都喝。","Starts empty. Hold to charge, release to toss coins — random speed each round; fewest tossed and whoever fills it up both drink."],
+["空杯開始・隨機速度・最少與爆杯都喝","Empty start · random speed · fewest & overflow drink"],
 ["海底撲克","Seabed Poker"],["固定手牌，點海底牌翻牌，相加個位數中誰誰喝；海底同牌面才雙倍（同點不同面不雙倍），海底對子＋手牌同牌面三條 3 倍（不看相加個位數）、4 條鐵支 5 倍，54 張翻完結束。","Fixed hand cards. Tap a seabed card to flip — if the units digit hits your hand, you drink. Only a same-rank seabed pair doubles (same points, different rank does not); a seabed pair plus a same-rank hand is three-of-a-kind for 3× regardless of the sum, four-of-a-kind 5×. 54 cards."],
 ["選邊翻牌・鐵支 5 倍","Pick a side · 5× four-of-a-kind"],
 ["怪獸幸運轉盤","Monster Lucky Wheel"],["轉盤轉到誰，誰就喝。","Whoever the wheel lands on, drinks."],["全員盯著看・最熱鬧","Everyone watches · loudest game"],
@@ -2345,19 +2359,20 @@ var D=[
 ["輪到","Turn: "],["規則：","Rules: "],["重新開局！","New round!"],["累計已歸零，重新開始算","Totals reset"],
 ["有人喝了，點一下移除","Someone drinks — tap to dismiss"],["點一下移除","Tap to dismiss"],["鐵支","Four of a kind"],["連環爆","Combo blast"],["雙倍","Double"],["三倍","Triple"],
 ["一般啤酒杯","Beer mug"],["杯裡","In the mug"],["蓄力條：按住下面按鈕開始蓄力","Charge bar: hold the button below"],
-["杯子半滿開始（","The mug starts half full ("],[" 枚），還能裝 "," coins), room for "],[" 枚。丟最少的人和滿出來的人都要喝！換 "," more. Fewest tossed and whoever overflows both drink! "],["先丟。","tosses first."],
-["按住蓄力，放開丟幣","Hold to charge, release to toss"],["短按只丟 1 枚可能變丟最少要喝；按越久丟越多（上限 10 枚，還可能濺起 0–2 枚）","A tap tosses just 1 coin — risky if you're lowest. Hold longer for more (max 10, plus 0–2 splash)."],
-[" 枚"," coins"],["枚"," coins"],["滿出來了！超出 ","Overflow! Over by "],["剛好裝滿，下一枚就爆！","Exactly full — next coin bursts it!"],
+["空杯開始（","Empty mug ("],[" 枚），本輪"," coins), this round "],["蓄力（"," charge ("],[" 秒滿格）。丟最少的人和裝滿爆杯的人都要喝！換 ","s to full). Fewest tossed and whoever fills it up both drink! "],["先丟。","tosses first."],
+["🐢 慢速","🐢 Slow"],["🚶 正常","🚶 Normal"],["⚡ 快速","⚡ Fast"],["（本輪"," (this round "],["本輪","This round "],["，按越久丟越多，濺起看蓄力（短按最多 +1）",", hold longer for more; splash scales with charge (tap max +1)"],
+["按住蓄力，放開丟幣","Hold to charge, release to toss"],["短按只丟 1 枚可能變丟最少要喝；按越久丟越多（上限 10 枚，濺起看蓄力，短按最多 +1）","A tap tosses just 1 coin — risky if you're lowest. Hold longer for more (max 10; splash scales with charge, tap max +1)."],
+[" 枚"," coins"],["枚"," coins"],["滿出來了！超出 ","Overflow! Over by "],["剛好裝滿，爆杯了！","Exactly full — it bursts!"],
 ["還能裝 ","Room for "],["超危險！","Super risky!"],["濺起 +","Splash +"],["丟最少喝！","Fewest — drink!"],["目前最少","Currently fewest"],["滿出來喝！","Overflow — drink!"],
 ["蓄力 ","Charging "],[" 秒・放開丟 ","s · release to toss "],["蓄滿了！）","fully charged!)"],["放開丟 ","Release to toss "],
-["按越久丟越多，還可能濺起多掉 0–2 枚","Hold longer, toss more — splash may add 0–2"],["蓄力取消了，","Charge cancelled, "],[" 再按一次。"," try again."],
+["蓄力取消了，","Charge cancelled, "],[" 再按一次。"," try again."],
 ["金幣掉進杯裡……","Coins dropping in…"],["丟了 ","Tossed "],["，還濺起多掉 ",", splash added "],["這一丟共","This toss: "],["含濺起 +","incl. splash +"],
-["＋💦濺起 "," +💦splash "],["剛好裝滿沒溢出！下一位 ","Exactly full, no overflow! Next, "],["丟任何一枚都會爆杯，超危險！","any coin bursts the mug — super risky!"],
-["只剩 ","Only "],[" 枚空間，"," coins of room, "],["小心，短按也可能濺起爆杯！","careful — even a tap may splash over!"],
+["＋💦濺起 "," +💦splash "],
+["只剩 ","Only "],[" 枚空間，"," coins of room, "],["小心，裝滿就爆杯！","careful — filling it bursts the mug!"],
 ["。丟最少的是 ",". Fewest tossed: "],["（"," ("],["），一起喝！",") — drink together!"],
 ["丟最少又讓杯子滿出來，喝雙倍 ","Fewest AND overflow — drink double "],["丟最少喝 ","Fewest drinks "],["；💦 ","; 💦 "],[" 滿出來"," overflowed"],["再","also "],["共雙倍）","double total)"],
-["丟最少 ","Fewest: "],[" 枚（"," coins ("],["）；這一杯半滿開始，裝到 ","); mug started half full, filled to "],[" 枚，超出 "," coins, over by "],["枚。乾杯！適量就好。"," coins. Cheers — take it easy."],
-["再來一杯","One more mug"],["換一杯半滿的新杯子，容量重新隨機 40–56 枚","Fresh half-full mug, new random capacity 40–56 coins"],
+["丟最少 ","Fewest: "],[" 枚（"," coins ("],["）；這一杯空杯開始，裝到 ","); mug started empty, filled to "],[" 枚，超出 "," coins, over by "],["枚。乾杯！適量就好。"," coins. Cheers — take it easy."],
+["再來一杯","One more mug"],["換一杯空杯重新開始，容量依人數隨機，速度重新抽","Fresh empty mug, capacity scales with players, new random speed"],["，剛好裝滿",", exactly full"],
 ["換 ","Next: "],[" 按住蓄力！"," hold to charge!"],["滿出來了！","Overflow!"],
 ["鬼牌","Joker"],["左海底","Left seabed"],["右海底","Right seabed"],["選 A–K！","pick A–K!"],["當 "," as "],[" 點）"," pts)"],[" 點"," pts"],["點"," pts"],
 ["開局公牌翻好了。","Community cards are out."],["大家固定手牌","Fixed hand cards"],["點、A＝1 點；同牌標記是 4 條候選；海底同牌面才雙倍，同點不同面不雙倍；海底對子＋手牌同牌面三條 3 倍不看相加）"," pts, A=1; same-rank marks can make four-of-a-kind; only a same-rank seabed pair doubles, same points different rank does not; seabed pair + same-rank hand = three-of-a-kind 3× regardless of sum)"],
