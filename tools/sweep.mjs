@@ -1,4 +1,4 @@
-// 怪獸派對靜態版偵測（2026-12-22）：手機 390px 自動跑五款各一局，
+// 怪獸派對靜態版偵測（2026-12-22，2026-12-23 加 2 人下限案例）：手機 390px 自動跑五款各一局＋2 人各一局，
 // 檢查零橫向溢出、無 pageerror、關鍵流程可完成，含防連點/爆炸字卡/切背景回歸檢查。
 // 執行方式（沿用 monster tools/sweep.mjs 慣例）：
 //   node tools/sweep.mjs
@@ -284,10 +284,160 @@ try {
   }));
   ok('轉動中離開不殘留結算/字卡', after.home && !after.boom);
 
+  // ---- 2 人下限（2026-12-23 使用者「最少改成2人」）：文案＋五遊戲各完整一局 ----
+  await gotoHome();
+  const homeTxt = await page.evaluate(() => document.body.textContent);
+  ok('2人：首頁文案 2–10 且無 3–10', homeTxt.includes('2–10') && !homeTxt.includes('3–10'));
+  await page.click('.game-card[data-game="mug"]'); await page.waitForTimeout(150);
+  const setup2 = await page.evaluate(() => {
+    document.querySelector('#countPills [data-count="2"]').click();
+    return {
+      pills: [...document.querySelectorAll('#countPills [data-count]')].map(b => b.dataset.count),
+      num: document.getElementById('countNum').textContent,
+      minusDisabled: document.getElementById('countMinus').disabled,
+      names: document.querySelectorAll('#nameGrid input').length,
+      label: document.querySelector('#setupScreen .label span')?.textContent,
+    };
+  });
+  ok('2人：可選2、減號停用、2個名字欄', setup2.num === '2' && setup2.minusDisabled && setup2.names === 2
+    && setup2.pills[0] === '2' && setup2.pills.at(-1) === '10' && setup2.label === '2–10', JSON.stringify(setup2));
+  await overflow('setup-2p');
+
+  // 金幣 2 人一局
+  await page.click('#startPlayBtn'); await page.waitForTimeout(300);
+  for (let i = 0; i < 60; i++) {
+    const st = await page.evaluate(() => ({
+      main: document.getElementById('holdMain').textContent,
+      disabled: document.getElementById('holdBtn').disabled,
+    }));
+    if (st.main.includes('再來一杯')) break;
+    if (st.disabled) { await page.waitForTimeout(200); continue; }
+    await page.locator('#holdBtn').scrollIntoViewIfNeeded();
+    const box = await page.locator('#holdBtn').boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down(); await page.waitForTimeout(320); await page.mouse.up();
+    await page.waitForFunction(() => !document.getElementById('holdBtn').disabled, null, { timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(80);
+  }
+  const mug2 = await page.evaluate(() => ({
+    main: document.getElementById('holdMain').textContent,
+    hist: document.querySelectorAll('#mugHist .score-chip').length,
+    tally: document.querySelectorAll('#tallyChips .tchip').length,
+  }));
+  ok('2人：金幣一局完成結算', mug2.main.includes('再來一杯') && mug2.hist >= 2 && mug2.tally === 2, JSON.stringify(mug2));
+
+  // 撲克 2 人翻完
+  await startGame('poker', 2);
+  for (let i = 0; i < 160; i++) {
+    if (await page.evaluate(() => !!document.getElementById('pokerAgain'))) break;
+    if (await boomVisible()) { await dismissBoom(); continue; }
+    const joker = page.locator('#jokerPanel [data-joker-rank]').first();
+    if (await joker.count()) { await joker.click(); await page.waitForTimeout(450); continue; }
+    const side = await page.evaluate(() => {
+      for (const sd of ['left', 'right']) if (document.getElementById('seaPile-' + sd).classList.contains('tappable')) return sd;
+      return null;
+    });
+    if (!side) { await page.waitForTimeout(250); continue; }
+    await page.click('#seaPile-' + side);
+    await page.waitForTimeout(140);
+  }
+  if (await boomVisible()) await dismissBoom();
+  const poker2 = await page.evaluate(() => ({
+    again: !!document.getElementById('pokerAgain'),
+    deck: document.getElementById('deckNum')?.textContent,
+    hands: document.querySelectorAll('#handGrid > *').length,
+  }));
+  ok('2人：撲克翻完結算', poker2.again && poker2.deck === '0' && poker2.hands === 2, JSON.stringify(poker2));
+
+  // 轉盤 2 人一輪（第2轉黃金最後轉）
+  await startGame('wheel', 2);
+  let golden2 = false;
+  for (let t = 0; t < 2; t++) {
+    if ((await page.evaluate(() => document.getElementById('spinBtn').textContent)).includes('黃金')) golden2 = true;
+    await page.click('#spinBtn');
+    await page.waitForFunction(() => !document.getElementById('spinBtn').disabled, null, { timeout: 8000 });
+    await page.click('#spinBtn');
+    for (let i = 0; i < 40; i++) {
+      await page.waitForTimeout(250);
+      const st = await page.evaluate(() => ({
+        pick: document.querySelectorAll('#wheelPick [data-pick]').length,
+        btn: document.getElementById('spinBtn').textContent,
+        disabled: document.getElementById('spinBtn').disabled,
+      }));
+      if (st.pick) { await dismissBoom(); await page.click('#wheelPick [data-pick]'); continue; }
+      if (!st.disabled && st.btn.includes('轉命運盤')) break;
+    }
+    await dismissBoom();
+  }
+  ok('2人：轉盤一輪完成＋黃金最後轉', golden2);
+  // 回歸：2人指定且上次被指定者就是另一人時，名單不得變空卡死
+  await startGame('wheel', 2);
+  const pickReg = await page.evaluate(() => {
+    const G = S.G;
+    G.lastDesignated = 1; G.winner = 0;
+    G.fate = { id: 'designate', icon: '👉', label: '指定一人' };
+    G.pending = { lines: [], drank: {} };
+    G.picks = [{ chooser: 0, mult: 1, why: '指定' }];
+    showWheelPick();
+    return [...document.querySelectorAll('#wheelPick [data-pick]')].map(b => b.dataset.pick);
+  });
+  ok('2人：轉盤指定名單不空（卡死回歸）', pickReg.length === 1 && pickReg[0] === '1', JSON.stringify(pickReg));
+  await page.click('#wheelPick [data-pick="1"]');
+  await page.waitForTimeout(300);
+  await dismissBoom();
+  ok('2人：轉盤指定後回合推進', await page.evaluate(() =>
+    !document.getElementById('spinBtn').disabled
+    && document.getElementById('spinBtn').textContent.includes('轉命運盤')));
+
+  // 賽跑 2 人完賽＋指定
+  await startGame('race', 2);
+  await page.click('#raceBtn');
+  for (let i = 0; i < 90; i++) {
+    await page.waitForTimeout(300);
+    if (await page.evaluate(() => !!document.getElementById('raceSkip'))) break;
+  }
+  const race2 = await page.evaluate(() => ({
+    runners: document.querySelectorAll('.runner').length,
+    picks: document.querySelectorAll('#raceDesignate [data-pick]').length,
+    msg: document.getElementById('raceMsg').textContent,
+  }));
+  ok('2人：賽跑完賽進指定、名次文案', race2.runners === 2 && race2.picks === 1
+    && race2.msg.includes('名次') && !race2.msg.includes('前三名'), JSON.stringify(race2));
+  await page.click('#raceDesignate [data-pick]');
+  await page.waitForTimeout(200);
+  ok('2人：賽跑指定後可再跑', await page.evaluate(() =>
+    document.getElementById('raceBtn').textContent.includes('再跑')));
+
+  // 時間大師 2 人揭曉
+  await startGame('timer', 2);
+  for (let p = 0; p < 2; p++) {
+    await page.waitForTimeout(380);
+    await page.click('#timerReady');
+    await page.waitForTimeout(150);
+    await page.click('#timerBtn');
+    await page.waitForTimeout(450 + p * 800);
+    await page.click('#timerBtn');
+    await page.waitForTimeout(250);
+  }
+  await dismissBoom();
+  const timer2 = await page.evaluate(() => ({
+    rows: document.querySelectorAll('.timer-row').length,
+    picks: document.querySelectorAll('#timerDesignate [data-pick]').length,
+    skip: !!document.getElementById('timerSkip'),
+    again: !!document.getElementById('timerAgain'),
+  }));
+  ok('2人：時間大師揭曉完成', timer2.rows === 2 && (timer2.again || (timer2.skip && timer2.picks === 1)),
+    JSON.stringify(timer2));
+  if (timer2.skip) { await page.click('#timerSkip'); await page.waitForTimeout(200); }
+  ok('2人：時間大師可再來一輪', await page.evaluate(() => !!document.getElementById('timerAgain')));
+  await overflow('timer-2p-end');
+  await gotoHome(); // 英文 smoke 在首頁切語言
+
   // ---- 英文版 smoke ----
   await page.click('.lang-switch button[data-lang="en"]');
   await page.waitForTimeout(300);
-  ok('英文版切換', await page.evaluate(() => document.title === 'Monster Party Game'));
+  ok('英文版切換＋2–10 players 副標', await page.evaluate(() =>
+    document.title === 'Monster Party Game' && document.body.textContent.includes('2–10 players · loser drinks')));
   await overflow('home-en');
 } catch (e) {
   ok('sweep 流程例外', false, e.message.split('\n')[0]);
