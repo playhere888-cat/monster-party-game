@@ -32,6 +32,19 @@ const url = `http://localhost:${server.address().port}/`;
 const fails = [], passes = [];
 const ok = (name, cond, extra = '') => { (cond ? passes : fails).push(name + (extra ? ' — ' + extra : '')); console.log((cond ? 'PASS ' : 'FAIL ') + name + (extra ? ' — ' + extra : '')); };
 
+// ---- 回歸：manifest/meta 說明文案遊戲名單為現行五款、無舊名（2026-12-24 修「數字炸彈」殘留）----
+{
+  const games = ['大公杯丟金幣', '海底撲克', '怪獸幸運轉盤', '怪獸賽跑', '時間管理大師'];
+  const manifestDesc = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8')).description || '';
+  const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const metaDescs = [...indexHtml.matchAll(/<meta (?:name="description"|property="og:description") content="([^"]*)"/g)].map(m => m[1]);
+  ok('manifest/meta 名單現行五款無舊名',
+    games.every(g => manifestDesc.includes(g)) && manifestDesc.includes('2–10') &&
+    !manifestDesc.includes('數字炸彈') &&
+    metaDescs.length === 2 && metaDescs.every(d => games.every(g => d.includes(g)) && !d.includes('數字炸彈')),
+    `manifest="${manifestDesc}" meta=${metaDescs.length}`);
+}
+
 const browser = await chromium.launch();
 const ctx = await browser.newContext({
   viewport: { width: 390, height: 844 }, locale: 'zh-TW', timezoneId: 'Asia/Taipei',
